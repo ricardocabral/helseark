@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "helseark"
 version = "0.1.2"
 description = "Offline immutable personal health archive"
-readme = "README.md"
+readme = "experimental/README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
@@ -30,8 +30,15 @@ dev = ["pytest==9.0.3"]
 # Preserve the lock's seven-day release cutoff without relying on user config.
 exclude-newer = "7 days"
 
+[tool.setuptools]
+py-modules = ["clinical_tokens", "pdf_quality"]
+
+[tool.setuptools.package-dir]
+"" = "skills/helseark/scripts"
+helseark = "experimental/src/helseark"
+
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["experimental/src"]
 
 [tool.setuptools.data-files]
 "share/helseark" = ["LICENSE"]

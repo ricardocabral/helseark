@@ -1,7 +1,8 @@
 # Optional experimental CLI
 
 Using [Helseark's instructions and schemas](../README.md) needs no installation.
-This page covers the separate experimental Python library, CLI and legacy agent-kit.
+The experimental Python library and CLI live under [`experimental/`](../experimental/README.md).
+They use the legacy agent-kit for vaults and agent handoffs.
 See [current scope](../SCOPE.md) for limits. No release readiness or clinical correctness is claimed.
 
 ## Supported work
@@ -32,6 +33,20 @@ implementation-stage statements. In the current experimental implementation:
   owns partial-date and uncertainty semantics; see the [query guide](how-to/query-history.md).
 - A new vault pins the kit version and manifest digest recorded in `vault.json`;
   the historical literal `agent-kit/0.1.0/` is not a universal version to select.
+- Numeric evidence with a declared transformation accepts `decimal-comma-v1`,
+  `decimal-point-v1`, or `decimal-comma-grouped-v1`. Validation checks the
+  complete quantity and preserves decimal scale, comparator and printed unit.
+  A supported date and clock quote without an explicit offset raises
+  `DATE_TIMEZONE_UNKNOWN` for review. Keep the quote and review any reduction in
+  precision before acceptance.
+- Observation code and label filters match either the observation's code or a
+  component's code. When both code and system are selected, they must match the
+  same coding. `matchedCodePaths` names the matching JSON Pointers, such as
+  `/component/0/code`, and the row retains all components.
+- The PDF adapter reports `PDF_TEXT_SUSPECT` for corrupt or unreadable page text
+  and `OCR_REQUIRED` for empty page text. Every extraction still carries
+  `PDF_TEXT_REVIEW`. Inspect the original page for layout, completeness and
+  clinical row attribution.
 
 For a specific retained vault, use its actual task availability and pins.
 The [reference index](reference/README.md) and [legacy kit notice](../agent-kit/README.md)

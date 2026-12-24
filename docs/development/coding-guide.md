@@ -8,10 +8,11 @@
 | `instructions.md`, `prompts/` | Agent instructions and extraction/query/correction prompts |
 | `examples/` | Complete invented source, FHIR Bundle and citations |
 | `docs/tutorial.md`, `docs/how-to.md`, `docs/schemas.md` | User walkthrough, task guide and schema reference |
+| `skills/helseark/scripts/clinical_tokens.py`, `pdf_quality.py` | Shared standard-library checks for clinical quotes and PDF text |
 | `skills/helseark/scripts/terminology.py` | Standalone local terminology helper; separate from the experimental runtime |
 | `vocabulary/` | Pinned bilingual starter definitions, authorized retrieval aliases and notices; no clinical records |
 | `skills/helseark/scripts/loinc_download.py` | Explicit authenticated acquisition with local credential entry; never used by offline search/check |
-| `src/helseark/` | Optional experimental Python library and CLI; adapters live in `adapters/` |
+| `experimental/src/helseark/` | Optional Python library and CLI for transactional vaults, explicit review and atomic publication |
 | `tests/` | Behavioral tests and installed-package qualifications |
 | `tests/fixtures/synthetic/` | Invented health data only |
 | `schemas/`, `profiles/` | Versioned local contracts and FHIR constraints |
@@ -68,6 +69,11 @@ readable citations and human review notes need no archive, hashes or runtime.
 See [privacy boundaries](../explanation/privacy-and-agent-boundaries.md).
 
 ### Additional rules for the experimental runtime
+
+The repository root remains the build and install entry point. The distribution
+ships the shared `clinical_tokens` and `pdf_quality` modules along with the CLI.
+Use both `experimental/src` and `skills/helseark/scripts` on `PYTHONPATH` for
+subprocess tests that intentionally import the source checkout.
 
 Runtime changes must use the existing exact-decimal serializer, preserve retained
 hashes and bind reviews to prepared bytes and the archive base. The runtime's

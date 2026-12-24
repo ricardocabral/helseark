@@ -3,12 +3,15 @@ from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 import json
+import os
 import pytest
 from helseark.archive import init_vault, add_person, head
 from helseark.contracts import ArchiveError, PersonDraft, IntakeLimits
 from helseark.serialization import decode_json, hash_bytes
 
-PDF = Path(__file__).parent / 'fixtures/synthetic'
+ROOT = Path(__file__).resolve().parents[1]
+PDF = ROOT / 'tests/fixtures/synthetic'
+SOURCE_PATH = os.pathsep.join(map(str, (ROOT / 'experimental/src', ROOT / 'skills/helseark/scripts')))
 
 
 def family(tmp_path):
@@ -261,7 +264,7 @@ def test_actual_renderer_drafts_only_confirmed_selected_pdf(tmp_path):
 
 
 def test_cli_intake_never_reads_unselected_person(tmp_path):
-    import subprocess,sys,os
+    import subprocess,sys
     vault,person,other=family(tmp_path)
     script='''
 import sys
@@ -273,10 +276,9 @@ def guard(event,args):
 sys.addaudithook(guard)
 raise SystemExit(main(['--vault',vault,'intake','add',source,'--person',person,'--packet',packet,'--json']))
 '''
-    root=Path(__file__).resolve().parents[1]
     result=subprocess.run([sys.executable,'-c',script,str(vault.root),person,other,
         str((PDF/'lab-text.pdf').resolve()),str(tmp_path/'packet')],capture_output=True,
-        env={**os.environ,'PYTHONPATH':str(root/'src')})
+        env={**os.environ,'PYTHONPATH':SOURCE_PATH})
     assert result.returncode==0,result.stderr.decode()
     assert other not in result.stdout.decode()
 
@@ -312,13 +314,12 @@ def test_retained_receipts_remain_immutable_after_vault_relocation(tmp_path):
 
 
 def test_cli_plain_output_is_packet_path(tmp_path):
-    import subprocess,sys,os
+    import subprocess,sys
     vault,person,_=family(tmp_path)
-    root=Path(__file__).resolve().parents[1]
     packet=tmp_path/'plain-packet'
     result=subprocess.run([sys.executable,'-m','helseark.cli','--vault',str(vault.root),
         'intake','add',str((PDF/'lab-text.pdf').resolve()),'--person',person,'--packet',str(packet)],
-        capture_output=True,text=True,env={**os.environ,'PYTHONPATH':str(root/'src')})
+        capture_output=True,text=True,env={**os.environ,'PYTHONPATH':SOURCE_PATH})
     assert result.returncode==0,result.stderr
     lines=result.stdout.splitlines()
     assert lines[0]==str(packet)

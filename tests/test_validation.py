@@ -4,6 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 import copy
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -16,6 +17,7 @@ from helseark.contracts import Candidate, PersonDraft, ArchiveError, Issue
 from helseark.serialization import encode_json, decode_json, hash_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE_PATH = os.pathsep.join(map(str, (ROOT / 'experimental/src', ROOT / 'skills/helseark/scripts')))
 FIXTURES = ROOT / 'tests/fixtures/synthetic/validation'
 BASE = 'https://github.com/ricardocabral/helseark/fhir/StructureDefinition/helseark-'
 EXTRACTION = {'provenanceVersion':'1','status':'known','method':'text',
@@ -454,11 +456,10 @@ def test_source_asset_symlink_rejected(good,tmp_path):
 
 def test_schema_export_cli_offline(good,tmp_path):
     v,_=good
-    import os
     # A subprocess audit hook blocks socket construction, DNS and connections.
     guard=tmp_path/'guard';guard.mkdir()
     (guard/'sitecustomize.py').write_text("import sys\ndef deny(event,args):\n if event.startswith('socket.'): raise RuntimeError('network attempted')\nsys.addaudithook(deny)\n")
-    env={**os.environ,'PYTHONPATH':str(guard)+os.pathsep+str(ROOT/'src')}
+    env={**os.environ,'PYTHONPATH':str(guard)+os.pathsep+SOURCE_PATH}
     out=tmp_path/'cli-packet'
     result=subprocess.run([sys.executable,'-m','helseark.cli','--vault',str(v.root),
                            'schema','export','--resource','Observation','--out',str(out),'--json'],
@@ -469,9 +470,8 @@ def test_schema_export_cli_offline(good,tmp_path):
 
 
 def test_cli_good_candidate_and_wrong_person_failure(good,tmp_path):
-    import os
     v,c=good
-    env={**os.environ,'PYTHONPATH':str(ROOT/'src')}
+    env={**os.environ,'PYTHONPATH':SOURCE_PATH}
     args=[sys.executable,'-m','helseark.cli','--vault',str(v.root),'validate','candidate',
           str(c.path),'--person',c.personId,'--json']
     result=subprocess.run(args,env=env,capture_output=True)
@@ -717,9 +717,8 @@ def test_candidate_root_symlink_is_rejected(good,tmp_path):
 
 
 def test_schema_export_without_vault_uses_installed_pins(tmp_path):
-    import os
     env={k:v for k,v in os.environ.items() if k!='HELSEARK_VAULT'}
-    env['PYTHONPATH']=str(ROOT/'src')
+    env['PYTHONPATH']=SOURCE_PATH
     out=tmp_path/'standalone-schema'
     result=subprocess.run([sys.executable,'-m','helseark.cli','schema','export','--resource','Observation','--out',str(out),'--json'],
                           capture_output=True,env=env)
@@ -1015,13 +1014,12 @@ def test_bundle_bookkeeping_refuses_uninterpreted_semantics(good,extra):
 
 @pytest.mark.parametrize('mode',['explicit','env','standalone'])
 def test_schema_export_never_reads_patients_even_corrupt(good,tmp_path,mode):
-    import os
     v,c=good
     # Prove the guard catches a real patient open, then run the actual CLI.
     guard=tmp_path/'patient-guard';guard.mkdir()
     (guard/'sitecustomize.py').write_text("import os,sys\ndef guard(event,args):\n if event=='open' and '/people/' in str(args[0]):\n  raise RuntimeError('patient read forbidden')\n if event.startswith('socket.'): raise RuntimeError('network forbidden')\nsys.addaudithook(guard)\n")
     env={k:value for k,value in os.environ.items() if k!='HELSEARK_VAULT'}
-    env['PYTHONPATH']=str(guard)+os.pathsep+str(ROOT/'src')
+    env['PYTHONPATH']=str(guard)+os.pathsep+SOURCE_PATH
     patient=next((v.root/'people'/c.personId/'accepted').glob('*/resources/Patient-*.json'))
     witness=subprocess.run([sys.executable,'-c','import sys; open(sys.argv[1])',str(patient)],env=env,capture_output=True)
     assert witness.returncode!=0 and b'patient read forbidden' in witness.stderr

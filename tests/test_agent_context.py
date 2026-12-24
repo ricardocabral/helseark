@@ -1100,7 +1100,9 @@ else:
 assert fired and archive.head(v, person).sequence == 2
 assert not (root/'packet').exists() and not list(root.glob('.helseark-context-*'))
 '''
-    env = {**os.environ, 'PYTHONPATH': os.pathsep.join([str(Path(__file__).parent), str(Path(__file__).parents[1]/'src')])}
+    root = Path(__file__).resolve().parents[1]
+    source_paths = (root / 'tests', root / 'experimental/src', root / 'skills/helseark/scripts')
+    env = {**os.environ, 'PYTHONPATH': os.pathsep.join(map(str, source_paths))}
     child = subprocess.run([sys.executable, '-c', script, str(tmp_path)], env=env, capture_output=True)
     assert child.returncode == 0, child.stderr
 
