@@ -15,8 +15,13 @@ source method is unspecified (empty string). A UCUM proposal also requires a
 nonempty original quantity.unit, matching context.unit and nonempty evidence.unit.
 Context may also contain lab,
 local_test, specimen and unit; original valueQuantity.unit must agree literally
-with context.unit when it is supplied. Evidence is reported, not independently
-verified. No inference from a label alone establishes a mapping.
+with context.unit when it is supplied. Existing FHIR method and specimen labels
+must agree literally with the proposal. Evidence is reported without independent
+verification. No inference from a label alone establishes a mapping.
+
+Use --observation FILE or --bundle FILE --target REFERENCE. The target identifies
+one Observation by ResourceType/id or entry fullUrl. Optional --component INDEX
+checks that component's code and value, with its parent method and specimen.
 
 Optional rule: {"decision":"approved", "approved_by":"human", "approved_at":
 "YYYY-MM-DD", "version":"1", "loinc_version":"release", "evidence":"citation",
@@ -60,6 +65,12 @@ MAX_TOTAL = 512 * 1024 * 1024
 MAX_JSON = 2 * 1024 * 1024
 AXES = {'component': 'COMPONENT', 'property': 'PROPERTY', 'time': 'TIME_ASPCT',
         'system': 'SYSTEM', 'scale': 'SCALE_TYP', 'method': 'METHOD_TYP'}
+RULE_CONDITIONS = {'lab', 'local_test', 'specimen', 'method', 'unit'}
+CONTEXT_FIELDS = AXES.keys() | RULE_CONDITIONS
+RULE_FIELDS = {'decision', 'approved_by', 'approved_at', 'version', 'loinc_version',
+               'evidence', 'conditions', 'loinc'}
+RESOURCE_REFERENCE = re.compile(r'([A-Z][A-Za-z]+/[A-Za-z0-9.-]+)(?:/_history/([A-Za-z0-9.-]+))?')
+REST_FULL_URL = re.compile(r'(https?://[^?#]+/)[A-Z][A-Za-z]+/[A-Za-z0-9.-]+')
 NAMES = ('LONG_COMMON_NAME', 'SHORTNAME', 'RELATEDNAMES2', 'LinguisticVariantDisplayName')
 NAMESPACE = 'http://unitsofmeasure.org/ucum-essence'
 DEFAULT_PACKAGE = Path(__file__).resolve().parents[3] / 'vocabulary'
@@ -324,10 +335,10 @@ def load_bundled_metadata(content: dict, manifest: dict, catalog: dict) -> list[
             raise ValueError('malformed or unresolved retrieval alias')
         identifiers.add(alias['id'])
     for rule in rules:
-        if (not isinstance(rule, dict) or not isinstance(rule.get('loinc'), str)
+        if (not rule_shape(rule, allow_metadata=True)
                 or rule['loinc'] not in catalog
                 or catalog[rule['loinc']]['STATUS'] != 'ACTIVE'
-                or rule_reuse(rule, rule, rule.get('conditions', {}), manifest) != 'eligible_for_human_review'):
+                or rule_reuse(rule, rule, rule['conditions'], manifest) != 'eligible_for_human_review'):
             raise ValueError('malformed or unresolved release-pinned rule')
     return aliases
 
@@ -550,20 +561,44 @@ def unit_syntax(code: str, atoms: dict, prefixes: set) -> dict:
     return result
 
 
-def rule_reuse(rule: object, proposal: dict, context: dict, manifest: dict) -> str:
-    if rule is None:
-        return 'not_requested'
-    if not isinstance(rule, dict):
-        return 'ineligible'
-    conditions = rule.get('conditions')
-    keys = {'lab', 'local_test', 'specimen', 'method', 'unit'}
-    metadata = ('approved_by', 'approved_at', 'version', 'evidence')
-    if (rule.get('decision') != 'approved' or not all(isinstance(rule.get(key), str) and rule[key].strip() for key in metadata)
-            or not isinstance(conditions, dict) or set(conditions) != keys
-            or any(not isinstance(conditions[key], str) or (not conditions[key] and key != 'method') for key in keys)
-            or any(context.get(key) != conditions[key] for key in keys)
-            or rule.get('loinc_version') != manifest['loinc_version']
-            or rule.get('loinc') != proposal.get('loinc') or rule.get('ucum') != proposal.get('ucum')):
+def string_fields(value: object, allowed: set[str]) -> bool:
+    return (isinstance(value, dict) and value.keys() <= allowed
+            and all(isinstance(item, str) for item in value.values()))
+
+
+def proposal_sections(proposal: dict) -> tuple[dict, dict]:
+    # Keep the dependency-free helper aligned with the portable proposal schema.
+    context, evidence = proposal.get('context', {}), proposal.get('evidence', {})
+    loinc = proposal.get('loinc')
+    if (proposal.keys() - {'loinc', 'ucum', 'context', 'evidence', 'rule'}
+            or not isinstance(loinc, str) or not loinc
+            or ('ucum' in proposal and (not isinstance(proposal['ucum'], str) or not proposal['ucum']))
+            or not string_fields(context, CONTEXT_FIELDS)
+            or not string_fields(evidence, CONTEXT_FIELDS)):
+        raise ValueError('malformed mapping proposal')
+    return context, evidence
+
+
+def rule_shape(rule: object, *, allow_metadata: bool = False) -> bool:
+    if not isinstance(rule, dict) or not RULE_FIELDS <= rule.keys():
+        return False
+    allowed = RULE_FIELDS | {'ucum'}
+    if not allow_metadata and rule.keys() - allowed:
+        return False
+    conditions = rule['conditions']
+    return (rule['decision'] == 'approved'
+            and all(isinstance(rule[key], str) and rule[key].strip()
+                    for key in (rule.keys() & allowed) - {'conditions'})
+            and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', rule['approved_at']) is not None
+            and string_fields(conditions, RULE_CONDITIONS)
+            and conditions.keys() == RULE_CONDITIONS
+            and all(conditions[key].strip() for key in RULE_CONDITIONS - {'method'}))
+
+
+def rule_reuse(rule: dict, proposal: dict, context: dict, manifest: dict) -> str:
+    if (any(context.get(key) != value for key, value in rule['conditions'].items())
+            or rule['loinc_version'] != manifest['loinc_version']
+            or rule['loinc'] != proposal['loinc'] or rule.get('ucum') != proposal.get('ucum')):
         return 'ineligible'
     try:
         date.fromisoformat(rule['approved_at'])
@@ -572,21 +607,166 @@ def rule_reuse(rule: object, proposal: dict, context: dict, manifest: dict) -> s
     return 'eligible_for_human_review'
 
 
-def check(package: Path | None, observation: Path, proposal: Path) -> dict:
-    """Report proposed native codings and unresolved evidence for human review."""
-    manifest, catalog, translations, atoms, prefixes = load_package(package)
-    source, proposed = read_json(observation), read_json(proposal)
-    if source.get('resourceType') != 'Observation' or not isinstance(source.get('code'), dict):
+def scoped_reference(reference: str, owner_url: object) -> str:
+    if isinstance(owner_url, str) and RESOURCE_REFERENCE.fullmatch(reference):
+        base = REST_FULL_URL.fullmatch(owner_url)
+        if base:
+            return base[1] + reference
+    return reference
+
+
+def bundle_matches(entries: list[dict], reference: str) -> list[dict]:
+    """Resolve only explicit fullUrls or matching resource ids and versions."""
+    relative = RESOURCE_REFERENCE.fullmatch(reference)
+    matches = []
+    for entry in entries:
+        resource = entry.get('resource')
+        if not isinstance(resource, dict):
+            continue
+        full_url = entry.get('fullUrl')
+        meta = resource.get('meta')
+        version = meta.get('versionId') if isinstance(meta, dict) else None
+        if isinstance(full_url, str) and '/_history/' in full_url:
+            continue  # FHIR entry.fullUrl is version-independent.
+        if reference == full_url:
+            matches.append(entry)
+        elif (isinstance(full_url, str) and isinstance(version, str)
+              and reference == full_url + '/_history/' + version):
+            matches.append(entry)
+        elif relative:
+            resource_type, resource_id = resource.get('resourceType'), resource.get('id')
+            if (isinstance(resource_type, str) and isinstance(resource_id, str)
+                    and relative[1] == resource_type + '/' + resource_id
+                    and relative[2] in (None, version)):
+                matches.append(entry)
+    return matches
+
+
+def observation_input(observation: Path | None, bundle: Path | None,
+                      target: str | None) -> tuple[dict, list[dict], object]:
+    if bundle is not None and observation is None:
+        document = read_json(bundle)
+        entries = document.get('entry')
+        if (document.get('resourceType') != 'Bundle' or not isinstance(entries, list)
+                or any(not isinstance(entry, dict) for entry in entries)):
+            raise ValueError('expected a native FHIR Bundle with entries')
+        if not isinstance(target, str) or not target.strip():
+            raise ValueError('Bundle requires an explicit Observation target')
+        matches = bundle_matches(entries, target)
+        if len(matches) != 1 or matches[0]['resource'].get('resourceType') != 'Observation':
+            raise ValueError('target must identify one Observation in the Bundle')
+        return matches[0]['resource'], entries, matches[0].get('fullUrl')
+    if observation is not None and bundle is None and target is None:
+        return read_json(observation), [], None
+    raise ValueError('provide --observation or --bundle with --target')
+
+
+def concept_labels(concept: object) -> list[str]:
+    if not isinstance(concept, dict):
+        return []
+    codings = concept.get('coding', [])
+    if not isinstance(codings, list) or any(not isinstance(coding, dict) for coding in codings):
+        return []
+    values = [concept['text']] if 'text' in concept else []
+    values.extend(coding['display'] for coding in codings if 'display' in coding)
+    if any(not isinstance(value, str) or not value.strip() for value in values):
+        return []
+    return values
+
+
+def referenced_specimen(source: dict, entries: list[dict], owner_url: object,
+                        reference: object) -> tuple[dict, object] | None:
+    if not isinstance(reference, str) or not reference.strip():
+        return None
+    if reference.startswith('#'):
+        contained = source.get('contained', [])
+        if len(reference) == 1 or not isinstance(contained, list):
+            return None
+        matches = [{'resource': item, 'fullUrl': owner_url}
+                   for item in contained if isinstance(item, dict)
+                   and item.get('id') == reference[1:]]
+    else:
+        matches = bundle_matches(entries, scoped_reference(reference, owner_url))
+    if len(matches) != 1 or matches[0]['resource'].get('resourceType') != 'Specimen':
+        return None
+    return matches[0]['resource'], matches[0].get('fullUrl')
+
+
+def same_subject(first: object, second: object, entries: list[dict],
+                 first_owner: object, second_owner: object) -> bool:
+    if not isinstance(first, dict) or not isinstance(second, dict):
+        return False
+    left, right = first.get('reference'), second.get('reference')
+    if not isinstance(left, str) or not left.strip() or not isinstance(right, str) or not right.strip():
+        return False
+    left, right = scoped_reference(left, first_owner), scoped_reference(right, second_owner)
+    if left == right and not left.startswith('#'):
+        return len(bundle_matches(entries, left)) <= 1
+    left_matches, right_matches = bundle_matches(entries, left), bundle_matches(entries, right)
+    return len(left_matches) == len(right_matches) == 1 and left_matches[0] is right_matches[0]
+
+
+def context_issues(source: dict, context: dict, entries: list[dict], owner_url: object) -> list[str]:
+    issues = []
+    if 'method' in source:
+        methods = concept_labels(source['method'])
+        if not methods or any(value != context.get('method') for value in methods):
+            issues.append('unresolved: Observation.method does not match proposal method literally')
+    if 'specimen' not in source:
+        return issues
+    reference = source['specimen']
+    specimen_context = context.get('specimen', context.get('system'))
+    if not isinstance(reference, dict):
+        return issues + ['unresolved: malformed Observation.specimen']
+    if 'display' in reference and (
+            not isinstance(reference['display'], str) or not reference['display'].strip()
+            or reference['display'] != specimen_context):
+        issues.append('unresolved: Observation.specimen display does not match proposal specimen literally')
+    if 'reference' in reference:
+        resolved = referenced_specimen(source, entries, owner_url, reference['reference'])
+        if resolved is None:
+            issues.append('unresolved: specimen reference does not identify one local Specimen')
+        else:
+            specimen, specimen_url = resolved
+            if ('subject' in specimen and not same_subject(
+                    source.get('subject'), specimen['subject'], entries, owner_url, specimen_url)):
+                issues.append('unresolved: specimen subject does not match Observation subject')
+            else:
+                types = concept_labels(specimen.get('type'))
+                if not types or any(value != specimen_context for value in types):
+                    issues.append('unresolved: Specimen.type does not match proposal specimen literally')
+    elif 'display' not in reference:
+        issues.append('unresolved: Observation.specimen has no checkable display or reference')
+    return issues
+
+
+def check(package: Path | None, observation: Path | None = None, proposal: Path | None = None,
+          *, bundle: Path | None = None, target: str | None = None, component: int | None = None) -> dict:
+    """Report draft coding proposals from one local Observation or Bundle target."""
+    if proposal is None:
+        raise ValueError('expected a mapping proposal')
+    proposed = read_json(proposal)
+    context, evidence = proposal_sections(proposed)
+    source, entries, owner_url = observation_input(observation, bundle, target)
+    if source.get('resourceType') != 'Observation':
+        raise ValueError('expected a native FHIR Observation')
+    selected = source
+    if component is not None:
+        components = source.get('component')
+        if (type(component) is not int or not isinstance(components, list)
+                or not 0 <= component < len(components) or not isinstance(components[component], dict)):
+            raise ValueError('component index must identify one FHIR Observation component')
+        selected = components[component]
+    if not isinstance(selected.get('code'), dict):
         raise ValueError('expected a native FHIR Observation with code')
-    context, evidence = proposed.get('context', {}), proposed.get('evidence', {})
-    if not isinstance(context, dict) or not isinstance(evidence, dict) or not isinstance(proposed.get('loinc'), str):
-        raise ValueError('proposal requires loinc and context/evidence objects')
-    codings = source['code'].get('coding', [])
-    quantity = source.get('valueQuantity', {})
+    codings = selected['code'].get('coding', [])
+    quantity = selected.get('valueQuantity', {})
     if (not isinstance(codings, list) or any(not isinstance(coding, dict) for coding in codings)
             or not isinstance(quantity, dict)):
         raise ValueError('malformed native coding or quantity')
-    issues, additions = [], {}
+    manifest, catalog, _, atoms, prefixes = load_package(package)
+    issues = context_issues(source, context, entries, owner_url)
+    additions = {}
     row = catalog.get(proposed['loinc'])
     if row is None:
         issues.append('unresolved: LOINC code absent from pinned catalog')
@@ -629,15 +809,28 @@ def check(package: Path | None, observation: Path, proposal: Path) -> dict:
                      or quantity.get('code') != proposed['ucum'])):
             issues.append('incompatible: existing source UCUM or other quantity coding differs')
         additions['valueQuantity'] = {'system': 'http://unitsofmeasure.org', 'code': proposed['ucum']}
-    reuse = rule_reuse(proposed.get('rule'), proposed, context, manifest)
+    reuse = 'not_requested'
+    if 'rule' in proposed:
+        if rule_shape(proposed['rule']):
+            reuse = rule_reuse(proposed['rule'], proposed, context, manifest)
+        else:
+            issues.append('unresolved: malformed mapping rule')
+            reuse = 'ineligible'
     if issues and reuse == 'eligible_for_human_review':
         reuse = 'ineligible'
-    return {'decision': 'human_review_required', 'issues': issues, 'proposed_additions': additions if not issues else {},
+    result = {'decision': 'human_review_required', 'issues': issues, 'proposed_additions': additions if not issues else {},
             'source_codings': codings,
             'source_quantity_coding': {key: quantity[key] for key in ('system', 'code') if key in quantity},
             'unit': unit, 'rule_reuse': reuse,
             'evidence': evidence, 'context': context,
             'catalog': dict(catalog_pins(manifest), diagnostics=manifest['_diagnostics'])}
+    if target is not None or component is not None:
+        result['target'] = {}
+        if target is not None:
+            result['target']['observation'] = target
+        if component is not None:
+            result['target']['component'] = component
+    return result
 
 
 def main() -> int:
@@ -657,8 +850,12 @@ def main() -> int:
         find.add_argument('--' + axis)
     review = commands.add_parser('check', help='review-only native FHIR coding proposals')
     review.add_argument('--package', type=Path)
-    for flag in ('observation', 'proposal'):
-        review.add_argument('--' + flag, required=True, type=Path)
+    inputs = review.add_mutually_exclusive_group(required=True)
+    inputs.add_argument('--observation', type=Path)
+    inputs.add_argument('--bundle', type=Path)
+    review.add_argument('--target', help='Observation/id or entry fullUrl in the Bundle')
+    review.add_argument('--component', type=int, help='zero-based Observation component index')
+    review.add_argument('--proposal', required=True, type=Path)
     args = vars(parser.parse_args())
     command = args.pop('command')
     try:

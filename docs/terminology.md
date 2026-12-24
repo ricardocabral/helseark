@@ -173,7 +173,8 @@ For each proposal retain the source filename/location/quote, target resource and
 fields, source context, alternatives, rationale, catalog versions/digests and
 local check result. Cite translations as terminology aids, not source facts.
 
-The helper reads one Observation JSON and a supporting proposal JSON:
+The helper reads a supporting proposal and checks the selected FHIR Observation.
+For a standalone Observation, pass its path.
 
 ```sh
 python3 skills/helseark/scripts/terminology.py check \
@@ -181,17 +182,48 @@ python3 skills/helseark/scripts/terminology.py check \
   --proposal /private/health/drafts/NEW/mapping-proposal.json
 ```
 
-The proposal has `loinc`, optional `ucum`, `context` and `evidence`. Both context
-and evidence contain `component`, `property`, `time`, `system`, `scale` and
-`method`; context values are the candidate's axis strings, while evidence values
-cite the source and explain the assignment. An empty method needs explicit
-explanation. Additional context can identify `lab`, `local_test`, `specimen` and
+When the Observation is in a Bundle, pass the existing Bundle and select one
+entry by `Observation/<id>` or its exact `fullUrl`. The following command checks
+the first invented LDL result directly in its draft Bundle.
+
+```sh
+python3 skills/helseark/scripts/terminology.py check \
+  --bundle examples/terminology/drafts/bilingual-ldl/bundle.fhir.json \
+  --target Observation/55555555-5555-4555-8555-555555555555 \
+  --proposal examples/terminology/drafts/bilingual-ldl/mapping-proposal-1.json
+```
+
+For a component, include `--component` with its zero-based index in the selected
+Observation. The proposed coding paths are relative to that component. The
+checker uses the component's code and quantity and its parent Observation's
+method and specimen. The result records the selection when using `--target` or
+`--component`.
+
+The [mapping-proposal schema](../schemas/portable/mapping-proposal.schema.json)
+describes the proposal shape. Supply `loinc`, optional `ucum`, `context` and
+`evidence`. A proposal ready for review needs `component`, `property`, `time`,
+`system`, `scale` and `method` in both context and evidence. Context values
+are the candidate's axis strings. Evidence values cite the source and explain
+the assignment. An empty method needs explicit explanation. Additional context
+can identify `lab`, `local_test`, `specimen` and
 `unit`. Any proposed UCUM code requires a nonempty original
 `valueQuantity.unit`, an exactly matching literal `context.unit`, and a nonempty
 `evidence.unit` citation explaining the source unit and proposed assignment.
 Missing original units or unit evidence leave the proposal unresolved; do not
 choose a unit automatically. See the
 [invented terminology examples](../examples/terminology/).
+
+`check` compares FHIR method text and coding displays literally with
+`context.method`. It compares the Observation's specimen display and any
+referenced Specimen's type text and coding displays with `context.specimen`, or
+`context.system` when the proposal omits `context.specimen`. References can
+resolve to a contained Specimen or an entry in the supplied Bundle. An ambiguous
+or unresolved reference, a differing subject or an uncheckable or mismatching
+label leaves the proposal unresolved. The helper withholds additions and leaves
+translations and coded equivalence for human review. It reads no other clinical
+files and makes no network requests. When an Observation omits native method or
+specimen fields entirely, the relevant context and citations still need human
+verification against the source.
 
 `check` returns issues, proposed native FHIR additions and the artifact/manifest
 digests used for the check, including the vocabulary version when applicable;

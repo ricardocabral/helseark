@@ -1,0 +1,62 @@
+{
+  "$id": "urn:helseark:schema:portable:mapping-proposal",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local terminology mapping proposal",
+  "description": "A review-only proposal for a separately selected FHIR Observation or component. Structure does not establish clinical equivalence or approval.",
+  "type": "object",
+  "required": ["loinc"],
+  "additionalProperties": false,
+  "properties": {
+    "loinc": {"type": "string", "minLength": 1},
+    "ucum": {"type": "string", "minLength": 1},
+    "context": {"$ref": "#/$defs/contextFields"},
+    "evidence": {"$ref": "#/$defs/contextFields"},
+    "rule": {"$ref": "#/$defs/reuseRule"}
+  },
+  "$defs": {
+    "contextFields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "component": {"type": "string"},
+        "property": {"type": "string"},
+        "time": {"type": "string"},
+        "system": {"type": "string"},
+        "scale": {"type": "string"},
+        "method": {"type": "string"},
+        "lab": {"type": "string"},
+        "local_test": {"type": "string"},
+        "specimen": {"type": "string"},
+        "unit": {"type": "string"}
+      }
+    },
+    "nonblankString": {"type": "string", "pattern": "\\S"},
+    "reuseRule": {
+      "type": "object",
+      "required": ["decision", "approved_by", "approved_at", "version", "loinc_version", "evidence", "conditions", "loinc"],
+      "additionalProperties": false,
+      "properties": {
+        "decision": {"const": "approved"},
+        "approved_by": {"$ref": "#/$defs/nonblankString"},
+        "approved_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"},
+        "version": {"$ref": "#/$defs/nonblankString"},
+        "loinc_version": {"$ref": "#/$defs/nonblankString"},
+        "evidence": {"$ref": "#/$defs/nonblankString"},
+        "loinc": {"$ref": "#/$defs/nonblankString"},
+        "ucum": {"$ref": "#/$defs/nonblankString"},
+        "conditions": {
+          "type": "object",
+          "required": ["lab", "local_test", "specimen", "method", "unit"],
+          "additionalProperties": false,
+          "properties": {
+            "lab": {"$ref": "#/$defs/nonblankString"},
+            "local_test": {"$ref": "#/$defs/nonblankString"},
+            "specimen": {"$ref": "#/$defs/nonblankString"},
+            "method": {"type": "string"},
+            "unit": {"$ref": "#/$defs/nonblankString"}
+          }
+        }
+      }
+    }
+  }
+}
