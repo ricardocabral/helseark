@@ -23,6 +23,19 @@ class ShippedVocabularyTest(unittest.TestCase):
                 self.assertEqual([(row['code'], row['axes']['property']) for row in result['candidates']], [(code, property_code)])
                 self.assertTrue(result['human_review_required'])
 
+    def test_english_differential_counts_with_explicit_markers(self):
+        script = ROOT / 'skills/helseark/scripts/terminology.py'
+        for name, absolute, relative in (
+            ('Basophils', '704-7', '706-2'), ('Eosinophils', '711-2', '713-8'),
+            ('Lymphocytes', '731-0', '736-9'), ('Monocytes', '742-7', '5905-5'),
+            ('Neutrophils', '751-8', '770-8'),
+        ):
+            for marker, expected in (('#', absolute), ('%', relative)):
+                with self.subTest(name=name, marker=marker):
+                    raw = subprocess.check_output([sys.executable, str(script), 'search',
+                                                   '--text', name + marker])
+                    self.assertEqual([row['code'] for row in json.loads(raw)['candidates']], [expected])
+
     def test_brazilian_label_retrieval_preserves_specimen_timing_and_count_ambiguity(self):
         script = ROOT / 'skills/helseark/scripts/terminology.py'
         cases = {

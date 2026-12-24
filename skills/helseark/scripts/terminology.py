@@ -479,14 +479,15 @@ def search(package: Path | None = None, text: str = '', limit: int = 20, **filte
     for row in catalog.values():
         if row['STATUS'] != 'ACTIVE' or any(row[AXES[key]] != value for key, value in filters.items() if value is not None):
             continue
-        # Some upstream related names include both # and % (e.g. lymphs%).
-        # Avoid crossing absolute/relative blood counts on an explicit marker.
-        if row.get('CLASS') == 'HEM/BC' and (
-                ('%' in wanted and row['PROPERTY'] == 'NCnc')
-                or ('#' in wanted and row['PROPERTY'] == 'NFr')):
-            continue
         result = candidate(row, translations, manifest)
         names = [row.get(name, '') for name in (*NAMES, 'COMPONENT', 'DisplayName')]
+        # Related names may spell out Percent or include both markers (lymphs%).
+        # Use the property to disambiguate explicit markers during retrieval.
+        if row.get('CLASS') == 'HEM/BC' and row['PROPERTY'] in ('NCnc', 'NFr'):
+            marker = '#' if row['PROPERTY'] == 'NCnc' else '%'
+            if wanted.intersection({'#', '%'}) - {marker}:
+                continue
+            names.append(marker)
         for translated in result['translations'].values():
             names.extend(translated.get(name, '') for name in (*NAMES, 'COMPONENT'))
         alias_matches = matches.get(row['LOINC_NUM'], [])

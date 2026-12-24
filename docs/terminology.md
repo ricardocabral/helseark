@@ -28,8 +28,10 @@ an invalid record. Preserve source text when coding is unsupported.
 
 Janusmed supplied authorized synonym strings, not LOINC mappings. The candidate
 associations are Helseark retrieval aids, explicitly marked `retrieval_only`.
-Search preserves ambiguity and the `%` token; alias matches never establish
-clinical equivalence. No human-approved reusable clinical mappings are shipped.
+For differential blood counts, search treats `%` as a fraction marker and
+`#` as an absolute count marker. A name alone may return both properties.
+Alias matches never establish clinical equivalence. No human-approved
+reusable clinical mappings are shipped.
 
 ## Optionally complement the bundle
 
