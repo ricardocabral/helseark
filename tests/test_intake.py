@@ -400,3 +400,25 @@ def test_real_intake_repeated_escaped_slots_exact_boundary(tmp_path):
     assert json.JSONDecoder().raw_decode(exact.text.split('\n',1)[1])[0]['handoffDataBytes']==12000
     with pytest.raises(ArchiveError,match='CONTEXT_BUDGET_EXCEEDED'):
         render_task_prompt(context,'extract-report',{**values,'request':values['request']+'x'})
+
+
+def test_each_page_issue_must_survive_draft_handoff(tmp_path):
+    """Repeated review codes on distinct pages must not collapse into one."""
+    from helseark.intake import read_candidate
+    from helseark.serialization import encode_json
+    vault, person, source, packet, candidate = supplied_candidate(tmp_path)
+    receipt = source.assetPath.parent / 'extraction.json'
+    meta = decode_json(receipt.read_bytes())
+    missing = [dict(code='PDF_TEXT_SUSPECT', severity='review', pointer=f'/pages/{i}',
+                    resourceRef=None, message='Synthetic visual check') for i in range(2)]
+    meta['issues'].extend(missing)
+    receipt.write_bytes(encode_json(meta))
+    draft = candidate.path / 'candidate.json'
+    data = decode_json(draft.read_bytes())
+    data['unresolved'].append(missing[0])
+    draft.write_bytes(encode_json(data))
+    with pytest.raises(ArchiveError, match='INTAKE_ISSUES_MISSING'):
+        read_candidate(vault, candidate.path)
+    data['unresolved'].append(missing[1])
+    draft.write_bytes(encode_json(data))
+    assert read_candidate(vault, candidate.path).personId == person

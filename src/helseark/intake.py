@@ -401,9 +401,9 @@ def read_candidate(vault: Vault, candidateDirectory: Path, *, person: str | None
         tuple(Issue(**i) for i in metadata['unresolved']))
     # Preserve exact envelope binding: mandatory intake issues must be present,
     # not silently appended to an in-memory candidate unlike its bytes on disk.
-    required = {i.code: i for i in retained_issues}
-    supplied = {i.code: i for i in candidate.unresolved}
-    if any(code not in supplied or supplied[code].severity != issue.severity for code, issue in required.items()):
+    required = {(i.code, i.pointer, i.severity) for i in retained_issues}
+    supplied = {(i.code, i.pointer, i.severity) for i in candidate.unresolved}
+    if not required <= supplied:
         raise ArchiveError('INTAKE_ISSUES_MISSING', 'Candidate omitted or downgraded retained intake issues.')
     return candidate
 

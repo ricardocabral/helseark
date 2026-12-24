@@ -73,3 +73,31 @@ manually. CSV cell and original JSON pointer evidence use the retained source.
 All portable version 1 sidecars are local operating metadata. FHIR remains the
 only editable clinical representation. Existing archive schemas, historical
 kit pins and upstream definitions remain independent.
+
+## Inspect and start a draft
+
+Use a local Poppler installation with `pdfinfo`, `pdftotext` and `pdfimages`
+on PATH for PDF tasks. Text, Markdown, JSON and CSV intake needs no PDF tools.
+
+```sh
+S=skills/helseark/scripts
+python3 "$S/inspect_pdf.py" "$PDF"
+python3 "$S/import.py" "$PDF" --root "$PRIVATE" --person "$PERSON" --name visit-a
+```
+
+Select one source and confirm its identity independently before intake. The
+inspector reports physical page numbers, rotation, text length and quality
+without emitting text. Image presence includes logos. Vector drawings can look
+empty to these tools. Inspect every original visually. A mixed, empty, unknown,
+image-only or corrupt page requires attention. For unreadable pages request a
+separately retained export or labeled transcription. No OCR runs automatically.
+A parser error stops PDF intake. No result is inferred from missing text.
+
+Import needs the confirmed profile. It copies identical source bytes once
+under their digest and extension and creates a **draft scaffold** containing
+the Patient and DocumentReference. The agent supplies the extraction, citations,
+coverage and review notes. Do not approve the empty scaffold. New drafts never
+overwrite existing files. A failed write may leave a retained source or an
+incomplete draft. Inspect those files and use a fresh name to retry. Run
+`validate.py` only after completing the draft. Keep the originals and review any
+overlap even when filenames or hashes differ.

@@ -166,6 +166,7 @@ def extract_pdf(source: Path, outputDirectory: Path, limits: 'IntakeLimits') -> 
             raise _error('PDF_DEPENDENCY_UNSUPPORTED')
     except importlib.metadata.PackageNotFoundError:
         raise _error('PDF_DEPENDENCY_UNSUPPORTED') from None
+    from pdf_quality import quality
     source, outputDirectory = Path(source), Path(outputDirectory)
     if '..' in source.parts or '..' in outputDirectory.parts or not outputDirectory.name:
         raise _error('UNSAFE_PATH')
@@ -247,7 +248,11 @@ def extract_pdf(source: Path, outputDirectory: Path, limits: 'IntakeLimits') -> 
                 raise _error('PDF_INVALID')
             if len(page['text'].encode('utf-8')) > limits.textFieldBytes:
                 raise _error('TEXT_FIELD_LIMIT')
-            if not page['text'].strip():
+            state = quality(page['text'])
+            if state in ('corrupt', 'unknown'):
+                issues.append(Issue('PDF_TEXT_SUSPECT', 'review', f'/pages/{number-1}', None,
+                                    'Text may be unreadable. Inspect the rendered page before extraction.'))
+            elif state == 'empty':
                 issues.append(Issue('OCR_REQUIRED', 'review', f'/pages/{number-1}', None,
                                     'No usable text on this page; inspect original and obtain OCR separately.'))
         artifact = {'artifactVersion': 'helseark-pdf-pages-1', 'sourceSha256': digest.hexdigest(),
