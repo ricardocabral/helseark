@@ -4920,6 +4920,536 @@
         "30522-7"
       ],
       "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-lymphocytes-328",
+      "term": "Linfócitos",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "LYMPHOCYTES"
+      },
+      "candidates": [
+        "731-0",
+        "736-9"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-lymphocytes-329",
+      "term": "Linfócitos %",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "LYMPHOCYTES"
+      },
+      "candidates": [
+        "736-9"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-lymphocytes-330",
+      "term": "Linfócitos absolutos",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "LYMPHOCYTES"
+      },
+      "candidates": [
+        "731-0"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-basophils-331",
+      "term": "Basófilos",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "BASOPHILS"
+      },
+      "candidates": [
+        "704-7",
+        "706-2"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-basophils-332",
+      "term": "Basófilos %",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "BASOPHILS"
+      },
+      "candidates": [
+        "706-2"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-basophils-333",
+      "term": "Basófilos absolutos",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "BASOPHILS"
+      },
+      "candidates": [
+        "704-7"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-eosinophils-334",
+      "term": "Eosinófilos",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "EOSINOPHILS"
+      },
+      "candidates": [
+        "711-2",
+        "713-8"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-eosinophils-335",
+      "term": "Eosinófilos %",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "EOSINOPHILS"
+      },
+      "candidates": [
+        "713-8"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-eosinophils-336",
+      "term": "Eosinófilos absolutos",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "EOSINOPHILS"
+      },
+      "candidates": [
+        "711-2"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-monocytes-337",
+      "term": "Monócitos",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "MONOCYTES"
+      },
+      "candidates": [
+        "742-7",
+        "5905-5"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-monocytes-338",
+      "term": "Monócitos %",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "MONOCYTES"
+      },
+      "candidates": [
+        "5905-5"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-monocytes-339",
+      "term": "Monócitos absolutos",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "MONOCYTES"
+      },
+      "candidates": [
+        "742-7"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-rbc-340",
+      "term": "Hemácias",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "RBC"
+      },
+      "candidates": [
+        "789-8"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-hematocrit-341",
+      "term": "Hematócrito",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "HEMATOCRIT"
+      },
+      "candidates": [
+        "4544-3"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-platelets-342",
+      "term": "Plaquetas",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "PLATELETS"
+      },
+      "candidates": [
+        "777-3"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-mcv-343",
+      "term": "VCM",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "MCV"
+      },
+      "candidates": [
+        "787-2"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-mch-344",
+      "term": "HCM",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "MCH"
+      },
+      "candidates": [
+        "785-6"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-mchc-345",
+      "term": "CHCM",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "MCHC"
+      },
+      "candidates": [
+        "786-4"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-mpv-346",
+      "term": "VPM",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "MPV"
+      },
+      "candidates": [
+        "32623-1"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-glucose-347",
+      "term": "Glicemia",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "GLUCOSE"
+      },
+      "candidates": [
+        "2345-7",
+        "14749-6",
+        "1558-6"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-glucose-348",
+      "term": "Glicose",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "GLUCOSE"
+      },
+      "candidates": [
+        "2345-7",
+        "14749-6",
+        "1558-6"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-estimated-average-glucose-349",
+      "term": "Glicemia média estimada",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "ESTIMATED_AVERAGE_GLUCOSE"
+      },
+      "candidates": [
+        "27353-2"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-urine-volume-350",
+      "term": "Volume urinário 24 h",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "URINE_VOLUME"
+      },
+      "candidates": [
+        "3167-4",
+        "3168-2"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-sodium-351",
+      "term": "Sódio",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "SODIUM"
+      },
+      "candidates": [
+        "2951-2"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-potassium-352",
+      "term": "Potássio",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "POTASSIUM"
+      },
+      "candidates": [
+        "2823-3"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-calcium-353",
+      "term": "Cálcio",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "CALCIUM"
+      },
+      "candidates": [
+        "17861-6",
+        "2000-8",
+        "17862-4",
+        "6874-2",
+        "14637-3",
+        "18488-7",
+        "25362-5"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-urea-354",
+      "term": "Ureia",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "UREA"
+      },
+      "candidates": [
+        "3091-6",
+        "22664-7"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-ferritin-355",
+      "term": "Ferritina",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "FERRITIN"
+      },
+      "candidates": [
+        "2276-4",
+        "14723-1"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-albumin-356",
+      "term": "Albumina",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "ALBUMIN"
+      },
+      "candidates": [
+        "1751-7",
+        "14957-5"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-alt-357",
+      "term": "TGP",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "ALT"
+      },
+      "candidates": [
+        "1742-6"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-ast-358",
+      "term": "TGO",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "AST"
+      },
+      "candidates": [
+        "1920-8"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-urate-359",
+      "term": "Ácido úrico",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "URATE"
+      },
+      "candidates": [
+        "3084-1"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-egfr-360",
+      "term": "TFGe",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "EGFR"
+      },
+      "candidates": [
+        "62238-1",
+        "98979-8"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-urine-culture-361",
+      "term": "Urocultura",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "URINE_CULTURE"
+      },
+      "candidates": [
+        "630-4"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-urinalysis-362",
+      "term": "Urina tipo 1",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "URINALYSIS"
+      },
+      "candidates": [
+        "24356-8"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-cbc-363",
+      "term": "Hemograma",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "CBC"
+      },
+      "candidates": [
+        "57021-8"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-ldl-364",
+      "term": "Colesterol LDL calculado",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "LDL"
+      },
+      "candidates": [
+        "13457-7",
+        "39469-2"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-calcium-365",
+      "term": "Cálcio - urina 24 h",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "CALCIUM"
+      },
+      "candidates": [
+        "6874-2",
+        "14637-3",
+        "18488-7",
+        "25362-5"
+      ],
+      "review_status": "retrieval_only"
+    },
+    {
+      "id": "helseark-neutrophils-366",
+      "term": "Neutrófilos %",
+      "language": "pt-BR",
+      "source": {
+        "name": "Helseark",
+        "metric": "NEUTROPHILS"
+      },
+      "candidates": [
+        "770-8"
+      ],
+      "review_status": "retrieval_only"
     }
   ]
 }

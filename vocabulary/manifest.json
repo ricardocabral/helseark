@@ -1,7 +1,7 @@
 {
   "format": 2,
   "kind": "bundled",
-  "vocabulary_version": "0.1.0",
+  "vocabulary_version": "0.2.0",
   "loinc_version": "2.83",
   "ucum_version": "2.2",
   "languages": [
@@ -15,10 +15,10 @@
     "LICENSES/LinguisticVariants.csv": "d531712faf330fc53a877995029167e68da9645176388f3afc3aeb9233a02bc9",
     "LICENSES/LinguisticVariantsReadMe.txt": "f374d34b81b4aa841b0d18b1d43c7ce07c4216bf64b51b0a378758f4b0feaae1",
     "LICENSES/UCUM.txt": "b7989c84c68b7a80d42aad28cfdd824d756c2f70f26eaf1347d2e49f7838bbdf",
-    "aliases.json": "38d1cc604e3cfa837613a06229fdbd34332fa1ce97c4ddaf042d82197f838813",
-    "loinc.csv": "b990ce7cacc7fcb7b6122234532ca8bb83993ee7562a2bd6d904cf0a98ba3a31",
+    "aliases.json": "c5feabf1dcbe0d763a8dbf2b5ef6137594a7bb2caf6d99d981474e917bdb7954",
+    "loinc.csv": "17f9b5ad98fbbd9219782b8cd2d1027654b8380be72e45d001d0e0a1e947d22b",
     "mappings.json": "5a5eef5eaaf882af153381ff61a4f0897fa1b2f29b1a5d5cf96f9ac659a65c27",
-    "pt-BR.csv": "19f503b4545c10e1dd19ac230d0bde138aa1e062e40bd134e58e6cebeaa09bc9",
+    "pt-BR.csv": "8140c99ff7bd35e1cb6252da61cc1f6125c9db7da327ff7568c5757654a93bcc",
     "ucum.xml": "dfccea1b5dc284245ebae97edd1dc03c45864da4e87df55bc9851797b4fd0b61"
   },
   "sources": {
@@ -45,13 +45,13 @@
     }
   },
   "coverage": {
-    "concepts": 24,
-    "pt_BR_concepts": 23,
-    "aliases": 327,
+    "concepts": 71,
+    "pt_BR_concepts": 69,
+    "aliases": 366,
     "janusmed_aliases": 326,
     "aliases_by_language": {
+      "pt-BR": 147,
       "en": 165,
-      "pt-BR": 108,
       "und": 54
     },
     "families": {
@@ -102,6 +102,113 @@
       ],
       "NEUTROPHILS_ABS": [
         "751-8"
+      ],
+      "LYMPHOCYTES": [
+        "731-0",
+        "736-9"
+      ],
+      "MONOCYTES": [
+        "742-7",
+        "5905-5"
+      ],
+      "BASOPHILS": [
+        "704-7",
+        "706-2"
+      ],
+      "EOSINOPHILS": [
+        "711-2",
+        "713-8"
+      ],
+      "RBC": [
+        "789-8"
+      ],
+      "HEMATOCRIT": [
+        "4544-3"
+      ],
+      "PLATELETS": [
+        "777-3"
+      ],
+      "MCV": [
+        "787-2"
+      ],
+      "MCH": [
+        "785-6"
+      ],
+      "MCHC": [
+        "786-4"
+      ],
+      "RDW": [
+        "788-0"
+      ],
+      "MPV": [
+        "32623-1"
+      ],
+      "GLUCOSE": [
+        "2345-7",
+        "14749-6",
+        "1558-6"
+      ],
+      "ESTIMATED_AVERAGE_GLUCOSE": [
+        "27353-2"
+      ],
+      "CALCIUM": [
+        "17861-6",
+        "2000-8",
+        "17862-4",
+        "6874-2",
+        "14637-3",
+        "18488-7",
+        "25362-5"
+      ],
+      "URINE_VOLUME": [
+        "3167-4",
+        "3168-2"
+      ],
+      "SODIUM": [
+        "2951-2"
+      ],
+      "POTASSIUM": [
+        "2823-3"
+      ],
+      "UREA": [
+        "3091-6",
+        "22664-7"
+      ],
+      "FERRITIN": [
+        "2276-4",
+        "14723-1"
+      ],
+      "ALBUMIN": [
+        "1751-7",
+        "14957-5"
+      ],
+      "ALT": [
+        "1742-6"
+      ],
+      "AST": [
+        "1920-8"
+      ],
+      "GGT": [
+        "2324-2"
+      ],
+      "IRON": [
+        "2498-4"
+      ],
+      "URATE": [
+        "3084-1"
+      ],
+      "EGFR": [
+        "62238-1",
+        "98979-8"
+      ],
+      "URINE_CULTURE": [
+        "630-4"
+      ],
+      "URINALYSIS": [
+        "24356-8"
+      ],
+      "CBC": [
+        "57021-8"
       ]
     },
     "excluded_mislabeled_CJK_aliases": 2,

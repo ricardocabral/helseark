@@ -9,7 +9,7 @@ choose a clinical mapping or accept a record.
 ## Use the supplied vocabulary
 
 A fresh checkout includes a [bilingual starter vocabulary](../vocabulary/README.md):
-24 active LOINC 2.83 concepts, official PT-BR variants, 327 retrieval aliases
+71 active LOINC 2.83 concepts, official PT-BR variants, 366 retrieval aliases
 (326 from Janusmed), and complete unmodified UCUM 2.2 essence definitions.
 The manifest pins source artifacts, notices, coverage and every used file.
 Neither an account nor a download is required. Keep the repository with the skill;

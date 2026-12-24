@@ -14,15 +14,15 @@ Keep the repository alongside the skill when copying it.
 
 ## Coverage and source
 
-Version 0.1.0 includes 24 active LOINC 2.83 concepts across 12 starter families:
-LDL, HDL, total cholesterol, triglycerides, HbA1c, TSH, creatinine, hemoglobin,
-C-reactive protein, leukocytes, relative neutrophils and absolute neutrophils.
-Corresponding official Brazilian Portuguese rows are present for 23 concepts.
-Unmodified UCUM 2.2 essence definitions support the existing bounded unit checker.
+Version 0.2.0 includes 71 active LOINC 2.83 concepts across 42 families.
+Coverage includes blood counts, lipids, renal and liver measurements,
+glucose, iron, electrolytes, timed urine collections and selected panels.
+Corresponding official Brazilian Portuguese rows are present for 69 concepts.
+Unmodified UCUM 2.2 essence definitions support the bounded unit checker.
 
-There are 327 retrieval aliases: 326 supplied from Janusmed's authorized
-vocabulary snapshot and one Helseark spelling. Language tags distinguish
-165 English, 108 PT-BR and 54 unspecified-locale entries; unspecified entries
+There are 366 retrieval aliases, including 326 supplied from Janusmed's
+authorized vocabulary snapshot and 40 Helseark spellings. Language tags distinguish
+165 English, 147 PT-BR and 54 unspecified-locale entries. Unspecified entries
 are not asserted to be English or Portuguese. Two mislabeled CJK entries were
 excluded. Original synonym spelling and source IDs are retained. The
 [manifest](manifest.json) lists exact family coverage, versions, hashes,

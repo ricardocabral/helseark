@@ -479,6 +479,12 @@ def search(package: Path | None = None, text: str = '', limit: int = 20, **filte
     for row in catalog.values():
         if row['STATUS'] != 'ACTIVE' or any(row[AXES[key]] != value for key, value in filters.items() if value is not None):
             continue
+        # Some upstream related names include both # and % (e.g. lymphs%).
+        # Avoid crossing absolute/relative blood counts on an explicit marker.
+        if row.get('CLASS') == 'HEM/BC' and (
+                ('%' in wanted and row['PROPERTY'] == 'NCnc')
+                or ('#' in wanted and row['PROPERTY'] == 'NFr')):
+            continue
         result = candidate(row, translations, manifest)
         names = [row.get(name, '') for name in (*NAMES, 'COMPONENT', 'DisplayName')]
         for translated in result['translations'].values():
