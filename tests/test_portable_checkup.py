@@ -4,6 +4,7 @@ from decimal import Decimal
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -150,6 +151,25 @@ class PortableCheckupTests(unittest.TestCase):
                 for label, token, unit in expected:
                     self.assert_quantity(parts[label], token, unit)
         self.assertEqual(composition['method']['text'], 'bioelectrical impedance')
+
+    def test_uncoded_count_queries_respect_markers_across_languages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / 'checkup'
+            shutil.copytree(EXAMPLE, root)
+            target = root / 'records/combined'
+            shutil.copytree(root / 'drafts/combined', target)
+            decision = dict(version=1, record='combined', personId=PERSON, date='2026-05-01',
+                            reviewer='Synthetic reviewer', decision='approved', concerns=[],
+                            files=inventory(target))
+            (target / 'acceptance.json').write_text(json.dumps(decision))
+            for term, units in [('Neutrófilos %', ['%']), ('Neutrófilos #', ['10*3/uL'] * 2),
+                                ('Neutrófilos', ['%', '10*3/uL', '10*3/uL'])]:
+                with self.subTest(term=term):
+                    output = subprocess.check_output([
+                        sys.executable, ROOT / 'skills/helseark/scripts/query.py', target.parent,
+                        '--person', PERSON, '--test', term, '--expand'])
+                    rows = json.loads(output, parse_float=Decimal)['results']
+                    self.assertCountEqual([row['observation']['valueQuantity']['unit'] for row in rows], units)
 
     def test_history_requires_both_images_to_remain_bound(self):
         with tempfile.TemporaryDirectory() as directory:

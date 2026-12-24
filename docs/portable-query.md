@@ -31,6 +31,9 @@ offline and leaves the archive unchanged.
   vocabulary and discovery aliases. Expansion compares existing LOINC codes
   to the candidates. Without a LOINC code it compares labels against the
   candidates' names and aliases, including aliases in the original record.
+  For blood counts, expanded matches also consider the component's own
+  percentage or absolute marker and printed unit. An unqualified search can
+  return both quantities. Check the original units before comparing results.
   Expanded matches are marked `vocabulary-retrieval-only`. Direct text matches
   remain visible regardless of coding. The result gives the catalog pin,
   candidate codes, expanded terms and alias IDs matching the search input.

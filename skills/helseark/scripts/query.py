@@ -75,7 +75,7 @@ def matches_text(text: str, names: list[str]) -> bool:
     return any(text in normalized(name) for name in names)
 
 
-def expansion(test: str) -> tuple[dict, set[str], set[frozenset[str]]]:
+def expansion(test: str) -> tuple[dict, set[str], set[frozenset[str]], set[str]]:
     """Load local discovery candidates without assigning record codes."""
     found = terminology.search(text=test, limit=100, include_terms=True)
     codes, aliases = set(), set()
@@ -85,21 +85,42 @@ def expansion(test: str) -> tuple[dict, set[str], set[frozenset[str]]]:
     metadata = {'purpose': 'retrieval-only', 'catalog': found['catalog'],
                 'codes': sorted(codes), 'terms': found['terms'], 'aliasIds': sorted(aliases),
                 'truncated': found['truncated']}
-    return metadata, codes, {frozenset(terminology.tokens(name)) for name in found['terms']}
+    axes = [candidate['axes'] for candidate in found['candidates']]
+    counts = {axis['property'] for axis in axes}
+    if not counts <= {'NCnc', 'NFr'} or any(axis['system'] != 'Bld' for axis in axes):
+        counts = set()
+    terms = {frozenset(terminology.tokens(name)) for name in found['terms']}
+    return metadata, codes, terms, counts
 
 
-def matches_expansion(concept: dict, codings: list[dict], names: list[str],
-                      codes: set[str], terms: set[frozenset[str]]) -> bool:
+def matches_expansion(target: dict, codings: list[dict], names: list[str],
+                      codes: set[str], terms: set[frozenset[str]], counts: set[str]) -> bool:
     """A shared label cannot override a LOINC code, even after filtering."""
     if not codes:
         return False
+    concept = target['code']
     if any(c.get('system') == LOINC and c.get('code') for c in concept.get('coding', [])):
         return any(c.get('system') == LOINC and c.get('code') in codes for c in codings)
-    return any(frozenset(terminology.tokens(name)) in terms for name in names if name)
+    labels = [frozenset(terminology.tokens(name)) for name in names if name]
+    if not counts:
+        return any(tokens in terms for tokens in labels)
+    # Shared aliases such as “Neutrophils” can describe either quantity.
+    # Inspect all labels and the unit on this component, never its panel.
+    quantity = target.get('valueQuantity', {})
+    units = {quantity.get('unit'), quantity.get('code')}
+    markers = set().union(*labels)
+    fraction = '%' in units or bool(markers & {'%', 'percent', 'percentage', 'percentual'})
+    absolute = bool(markers & {'#', 'absolute', 'absoluto', 'absolutos'}) or any(
+        unit and unit.endswith(('/uL', '/µL', '/μL', '/L', '/mm3', '/mm³')) for unit in units)
+    if counts == {'NFr'} and (not fraction or absolute):
+        return False
+    if counts == {'NCnc'} and fraction:
+        return False
+    return any(tokens in terms or tokens - {'%', '#'} in terms for tokens in labels)
 
 
 def results(record: Record, args: argparse.Namespace, start: date, end: date,
-            codes: set[str], terms: set[frozenset[str]]) -> list[dict]:
+            codes: set[str], terms: set[frozenset[str]], counts: set[str]) -> list[dict]:
     parents, evidence = defaultdict(list), defaultdict(list)
     for reference, resource in record.resources.items():
         field = {'Observation': 'hasMember', 'DiagnosticReport': 'result'}.get(resource['resourceType'])
@@ -142,7 +163,7 @@ def results(record: Record, args: argparse.Namespace, start: date, end: date,
                 kind = 'coding' if args.code or args.system else 'all'
             elif matches_text(args.test, names):
                 kind = 'text'
-            elif matches_expansion(concept, codings, names, codes, terms):
+            elif matches_expansion(target, codings, names, codes, terms, counts):
                 kind = 'vocabulary-retrieval-only'
             else:
                 continue
@@ -180,11 +201,11 @@ def main() -> int:
             if (value := getattr(args, name)) is not None:
                 require(bool(normalized(value)), 'EMPTY_FILTER')
                 setattr(args, name, normalized(value))
-        retrieval, codes, terms = expansion(args.test) if args.expand else (None, set(), set())
+        retrieval, codes, terms, counts = expansion(args.test) if args.expand else (None, set(), set(), set())
         rows, searched, sources = [], [], {}
         for record in current(args.records, args.person):
             searched.append(record.version)
-            if found := results(record, args, start, end, codes, terms):
+            if found := results(record, args, start, end, codes, terms, counts):
                 rows.extend(found)
                 sources[record.version] = [r for r in record.resources.values()
                                            if r['resourceType'] == 'DocumentReference']
