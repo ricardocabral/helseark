@@ -98,6 +98,29 @@ class MappingContextTest(unittest.TestCase):
         self.bundle['entry'].append(self.bundle['entry'][-1])
         self.assert_unresolved(self.check_bundle(), 'specimen reference')
 
+    def test_bundle_specimen_requires_the_same_identifiable_patient(self):
+        specimen = self.add_bundle_specimen()
+        patient = self.bundle['entry'][0]['resource']
+        specimen['subject'] = {'reference': 'Patient/' + patient['id']}
+        self.assertEqual(self.check_bundle()['issues'], [])
+        del specimen['subject']
+        self.assert_unresolved(self.check_bundle(), 'specimen subject')
+        for reference in (self.entry['fullUrl'], 'Patient/missing'):
+            with self.subTest(reference=reference):
+                self.observation['subject'] = specimen['subject'] = {'reference': reference}
+                self.assert_unresolved(self.check_bundle(), 'specimen subject')
+
+    def test_matching_text_does_not_hide_codings_without_displays(self):
+        specimen = self.add_bundle_specimen()
+        self.observation['method']['coding'] = [{'display': 'Calculated'}]
+        specimen['type']['coding'] = [{'display': 'Serum/plasma'}]
+        self.assertEqual(self.check_bundle()['issues'], [])
+        for concept in (self.observation['method'], specimen['type']):
+            concept['coding'].append({'system': 'urn:invented', 'code': 'unknown'})
+        result = self.check_bundle()
+        self.assert_unresolved(result, 'Observation.method')
+        self.assert_unresolved(result, 'Specimen.type')
+
     def test_relative_specimen_reference_respects_base_and_version(self):
         specimen = self.add_bundle_specimen()
         specimen['meta'] = {'versionId': 'v2'}
@@ -123,6 +146,9 @@ class MappingContextTest(unittest.TestCase):
         self.assertEqual(self.check()['issues'], [])
         specimen['type'] = {'coding': [{'display': 'Urine'}]}
         self.assert_unresolved(self.check(), 'Specimen.type')
+        specimen['type'] = {'text': 'Serum/plasma'}
+        del specimen['subject']
+        self.assert_unresolved(self.check(), 'specimen subject')
 
     def test_observation_component_has_its_own_code_and_quantity(self):
         self.observation['component'] = [{

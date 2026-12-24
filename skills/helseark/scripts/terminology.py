@@ -668,7 +668,7 @@ def concept_labels(concept: object) -> list[str]:
     if not isinstance(codings, list) or any(not isinstance(coding, dict) for coding in codings):
         return []
     values = [concept['text']] if 'text' in concept else []
-    values.extend(coding['display'] for coding in codings if 'display' in coding)
+    values.extend(coding.get('display') for coding in codings)
     if any(not isinstance(value, str) or not value.strip() for value in values):
         return []
     return values
@@ -700,10 +700,13 @@ def same_subject(first: object, second: object, entries: list[dict],
     if not isinstance(left, str) or not left.strip() or not isinstance(right, str) or not right.strip():
         return False
     left, right = scoped_reference(left, first_owner), scoped_reference(right, second_owner)
-    if left == right and not left.startswith('#'):
-        return len(bundle_matches(entries, left)) <= 1
+    if not entries:
+        # A standalone Observation can only reference a contained Specimen.
+        return left == right and not left.startswith('#')
     left_matches, right_matches = bundle_matches(entries, left), bundle_matches(entries, right)
-    return len(left_matches) == len(right_matches) == 1 and left_matches[0] is right_matches[0]
+    return (len(left_matches) == len(right_matches) == 1
+            and left_matches[0] is right_matches[0]
+            and left_matches[0]['resource'].get('resourceType') == 'Patient')
 
 
 def context_issues(source: dict, context: dict, entries: list[dict], owner_url: object) -> list[str]:
@@ -728,9 +731,8 @@ def context_issues(source: dict, context: dict, entries: list[dict], owner_url: 
             issues.append('unresolved: specimen reference does not identify one local Specimen')
         else:
             specimen, specimen_url = resolved
-            if ('subject' in specimen and not same_subject(
-                    source.get('subject'), specimen['subject'], entries, owner_url, specimen_url)):
-                issues.append('unresolved: specimen subject does not match Observation subject')
+            if not same_subject(source.get('subject'), specimen.get('subject'), entries, owner_url, specimen_url):
+                issues.append('unresolved: cannot confirm specimen subject matches Observation subject')
             else:
                 types = concept_labels(specimen.get('type'))
                 if not types or any(value != specimen_context for value in types):

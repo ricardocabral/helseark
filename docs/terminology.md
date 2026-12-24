@@ -216,10 +216,15 @@ choose a unit automatically. See the
 `check` compares FHIR method text and coding displays literally with
 `context.method`. It compares the Observation's specimen display and any
 referenced Specimen's type text and coding displays with `context.specimen`, or
-`context.system` when the proposal omits `context.specimen`. References can
-resolve to a contained Specimen or an entry in the supplied Bundle. An ambiguous
-or unresolved reference, a differing subject or an uncheckable or mismatching
-label leaves the proposal unresolved. The helper withholds additions and leaves
+`context.system` when the proposal omits `context.specimen`. Each method or
+specimen type coding needs its own display, even when the text matches.
+
+Specimen references can resolve to a contained Specimen or a Bundle entry.
+In a Bundle, both subject references must resolve to the same Patient entry.
+For a standalone Observation and its contained Specimen, the helper can only
+compare the two explicit non-fragment subject references literally. Missing or
+ambiguous subjects, unresolved references and uncheckable or mismatching labels
+leave the proposal unresolved. The helper withholds additions and leaves
 translations and coded equivalence for human review. It reads no other clinical
 files and makes no network requests. When an Observation omits native method or
 specimen fields entirely, the relevant context and citations still need human
