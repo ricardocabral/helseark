@@ -14,7 +14,8 @@ truncation or unavailable material.
 
 For each fact, cite the record version, resource ID, FHIR field, original
 source and page, row or pointer. Preserve comparators, units, specimen, method,
-status, reference conditions and date precision. Flag unknown dates, invalidated
-results, potential repeats and contradictions. Shared codes and labels do
-not establish comparability. A failed read leaves the fact unknown. Return
-a cited answer and open questions without writing files.
+status, reference conditions and date precision. Distinguish dates within the
+range from partial overlaps and unknown dates. Flag invalidated results,
+possible repeats and contradictions. Shared codes and labels do not establish
+comparability. Missing records and failed reads cannot rule out a condition.
+Return a cited answer and open questions without writing files.

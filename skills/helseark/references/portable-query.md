@@ -1,5 +1,10 @@
 # Query reviewed records
 
+The script reads all accepted versions and their linked sources, including
+superseded versions, before filtering current Observations. Run it only
+with permission for that scope. Inspect selected files manually for narrower
+access or a historical question.
+
 With the [optional dependencies](portable-files.md#optional-setup), run the
 query from the directory containing SKILL.md. Set `PRIVATE` to the person's
 private folder and `PERSON` to the confirmed UUID in `profile.fhir.json`.
@@ -9,17 +14,14 @@ python3 scripts/query.py "$PRIVATE/records" --person "$PERSON" \
   --test 'proteína c reativa' --expand --from 2026-02 --to 2026-03
 ```
 
-The script reads all accepted versions and their linked sources, including
-superseded versions, before filtering current Observations. Run it only
-with permission for that scope. Inspect selected files manually for narrower
-access or a historical question. Keep the output private because it can
-include full Observations, sibling components, evidence and source metadata.
+Keep the output private because it can include full Observations, sibling
+components, evidence and source metadata.
 
 A successful command prints one [JSON result](../schemas/portable/query-result.schema.json).
 `searched` lists the current versions considered. Drafts stay outside the
 scan, and a correction replaces its predecessor in current results. On
 failed identity, review or source checks the script exits 2. It runs offline
-and leaves all files untouched.
+and leaves the health folder unchanged.
 
 ## Filters
 

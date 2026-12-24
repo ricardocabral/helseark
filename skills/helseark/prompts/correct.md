@@ -12,6 +12,7 @@ proposals and evidence.
 List the predecessor, each before and after field, reasons, citations, affected
 references and unresolved questions. Preserve source-reported status unless
 the source evidence supports changing it. Leave other imports intact.
-Validate the replacement, request fresh review and follow the
-[acceptance procedure](../references/portable-files.md#review-corrections-and-overlap)
-only after explicit approval. Retain the predecessor and its decision.
+Validate the draft and get fresh explicit approval before accepting it.
+Follow [manual review](../references/how-to.md#review-a-draft) or
+[scripted acceptance](../references/portable-files.md#review-corrections-and-overlap).
+Retain the predecessor and its decision.

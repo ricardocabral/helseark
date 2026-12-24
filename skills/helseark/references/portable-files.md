@@ -24,7 +24,8 @@ authorized files manually.
 ## Inspect a source and start a draft
 
 Set `PRIVATE` to the person's private folder, `PERSON` to the confirmed UUID
-in its `profile.fhir.json`, and `PDF` to the selected PDF path.
+in its `profile.fhir.json`, and `PDF` to the selected PDF path. Confirm the
+document belongs to this person before import.
 
 ```sh
 python3 scripts/inspect_pdf.py "$PDF"
@@ -109,11 +110,14 @@ For [human review](how-to.md#review-a-draft), list the exact files in one draft.
 python3 scripts/history.py "$PRIVATE/drafts/visit-a" --person "$PERSON" --inventory
 ```
 
+An inventory alone cannot establish approval. Resolve `DRAFT_SCAFFOLD`,
+`PAGE_PENDING` and `UNBOUND_SOURCE` warnings before scripted acceptance.
 After explicit approval, copy the reviewed files unchanged to a fresh
 `records/NAME/`. Add an [acceptance.json](../schemas/portable/acceptance.schema.json)
 with `version` 1, `personId`, `record` NAME, `decision` approved, the actual
-`reviewer`, `date` in YYYY-MM-DD form, the reviewed `files` inventory and
-any remaining `concerns`. The inventory excludes the decision file itself.
+`reviewer`, `date` in YYYY-MM-DD form and `files` from the inventory output.
+Always include `concerns` as a list, using `[]` when there are none.
+The inventory excludes the decision file itself.
 For a correction, add `supersedes` with the predecessor's folder name and
 include `reason`. Preserve the accepted predecessor and its decision.
 
@@ -124,8 +128,9 @@ python3 scripts/history.py "$PRIVATE/records" --person "$PERSON"
 History checks reviewed files, source digests and predecessor links for all
 versions before identifying current ones. It rejects conflicting successors,
 cycles and missing predecessors. Each source needs a digest in `import.json`
-or source evidence in `evidence.json`. Keep records with handwritten decisions
-available for manual review and queries. Commands that scan `records/`,
+or source evidence in `evidence.json`. A missing `acceptance.json` in even one
+version blocks the scan. Read handwritten decisions manually and never invent
+metadata or rewrite accepted files to pass a check. Commands that scan `records/`,
 including coverage and [queries](portable-query.md), require permission to
 read every version and linked source. With narrower access, inspect only the
 selected files manually.

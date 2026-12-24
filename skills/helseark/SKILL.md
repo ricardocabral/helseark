@@ -6,10 +6,10 @@ description: Organize personal health documents in local files. Use for person p
 # Helseark
 
 Read the [shared rules](instructions.md) and the prompt for the task. Resolve
-each link relative to the file containing it. Run command examples from the
-directory containing this SKILL.md. The skill supplies its scripts, schemas,
-vocabulary and invented examples. If an optional tool is missing, report the
-gap and use the manual workflow.
+each link relative to the file containing it. Run examples from the directory
+containing this SKILL.md. Use the [optional tools](references/portable-files.md#optional-setup)
+on authorized files when available. If a tool is missing, report the skipped
+check and work manually.
 
 ## Select one person
 
@@ -25,21 +25,31 @@ existing folder, use the selected confirmed profile and keep its ID.
 
 ## Choose the task
 
-- [Extract a draft](prompts/extract.md) from one source. Confirm document identity
-  separately, retain the original and draft the FHIR Bundle with field citations.
-- [Query records](prompts/query.md) for a cited answer. Scripts that scan
-  `records/` read every version and its linked sources, including superseded
-  records. For narrower permission, read only the authorized files manually.
-- [Correct a record](prompts/correct.md) by drafting a complete replacement for
-  the selected import. Preserve the predecessor and its review decision.
+Scripts that scan `records/` require permission to read every version and linked
+source, including superseded records. For narrower access, inspect only the
+authorized files manually.
 
-Show the exact draft files, field citations and gaps. Publish only after the
-human explicitly approves those files. Follow the [manual review procedure](references/how-to.md#review-a-draft)
-or the [scripted record format](references/portable-files.md#review-corrections-and-overlap).
+- [Extract a draft](prompts/extract.md) from one source. Confirm document
+  identity separately and keep the original unchanged.
+  [Inspect PDFs and start a draft](references/portable-files.md#inspect-a-source-and-start-a-draft)
+  with `inspect_pdf.py` and `import.py`. Retain extracted page text only with
+  permission. Complete the Bundle and citations, then
+  [check the draft](references/portable-files.md#validate-the-draft-and-check-coverage)
+  with `validate.py` and `coverage.py`. Use `duplicates.py` to
+  [check overlap](references/portable-files.md#review-corrections-and-overlap).
+- [Query records](prompts/query.md). Use [query.py](references/portable-query.md)
+  for current Observations. Read selected historical versions manually.
+- [Correct a record](prompts/correct.md). Draft a complete replacement for the
+  selected import. Keep its predecessor and decision intact. Use `history.py`
+  to [check versions](references/portable-files.md#review-corrections-and-overlap).
+
+Show the exact draft files, field citations and gaps. Save accepted records
+only after explicit human approval of those files. Follow the
+[manual review procedure](references/how-to.md#review-a-draft) or the
+[scripted record format](references/portable-files.md#review-corrections-and-overlap).
 
 ## References
 
 - [First record tutorial](references/tutorial.md) and [task guide](references/how-to.md)
 - [FHIR modeling](references/modeling.md) and [local schemas](references/schemas.md)
 - [Offline terminology](references/terminology.md)
-- [Optional file tools](references/portable-files.md) and [query reference](references/portable-query.md)
