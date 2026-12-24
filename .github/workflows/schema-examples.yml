@@ -13,6 +13,11 @@ on:
       - "docs/tutorial.md"
       - "docs/how-to.md"
       - "docs/schemas.md"
+      - "docs/portable*.md"
+      - "docs/modeling.md"
+      - "schemas/portable/**"
+      - "tests/test_portable*.py"
+      - "tests/fixtures/synthetic/**"
       - "docs/terminology.md"
       - "docs/development/coding-guide.md"
       - "docs/explanation/evidence-and-review.md"
@@ -73,6 +78,14 @@ jobs:
 
       - name: Check invented source, FHIR and citation consistency
         run: uv run --no-sync python -m unittest discover -s tests -p test_examples.py -v
+
+      - name: Check portable files, PDF tools and synthetic reports
+        run: |
+          if ! (command -v pdfinfo && command -v pdftotext && command -v pdfimages); then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+          uv run --no-sync python -m unittest discover -s tests -p 'test_portable*.py' -v
 
       - name: Check offline terminology helper and invented mapping examples
         run: uv run --no-sync python -m unittest discover -s tests -p 'test_terminology*.py' -v

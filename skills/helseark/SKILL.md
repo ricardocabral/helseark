@@ -5,110 +5,53 @@ description: Use when organizing personal health documents with Helseark, creati
 
 # Helseark
 
-Organize one person's health records in plain files using FHIR R4. This skill
-uses the repository's instructions and schemas; it requires no Helseark CLI.
-
-Resolve links relative to this file, not the current working directory. Keep
-the repository with the skill. If a referenced file is missing, report it;
-do not silently install tools, fetch definitions or substitute the experimental
-agent-kit. The [bundled vocabulary](../../vocabulary/README.md) works offline
-without an account. Optional full-catalog acquisition is a separate explicit
-operation described in the [terminology guide](../../docs/terminology.md).
-
-Read [agent instructions](../../instructions.md) for every task. Use the pinned
+Read the [shared rules](../../instructions.md) for every task, then the relevant
+task reference below. Resolve links relative to this file. Use the pinned
 [FHIR R4 schema](../../definitions/fhir-r4-json-schema/fhir.schema.json).
-Read only the task reference needed below. The [invented example](../../examples/README.md)
-illustrates the output, not a source of facts for a real person's record.
+Keep the repository with the skill. Report missing files or tools. Never
+silently install them or substitute the experimental vault or old agent-kit.
 
-## Select the person and task
+## Select one person
 
-Ask only for missing inputs: the task, one person, selected source/record files,
-and a private health folder outside this repository. Explain before reading
-health data that a cloud agent receives what the user shares. Read no other
-person's files. Honor confirmations already supplied for this task.
+Before reading health data, explain that a cloud agent receives what the user
+shares. Ask only for missing inputs and honor prior confirmations. Identify
+the task, one person, selected files and a private folder outside the repository.
 
-For a requested new profile or first import, create `sources/`, `drafts/` and
-`records/` in a new folder without overwriting anything. Prepare a minimal FHIR
-Patient with the user's supplied name and stable local ID, or a generated ID
-clearly labeled as generated. Show the profile
-and obtain confirmation before saving `profile.fhir.json`. Invent no demographics.
-For an existing folder, use only the selected confirmed profile and retain its ID;
-stop on a missing, ambiguous or conflicting profile rather than replacing it.
-Queries and corrections require an existing confirmed profile; a query creates
-or changes no files.
+For a first import, propose a minimal Patient with a lowercase UUID as id.
+Label generated IDs, preserve any supplied local identifier in identifier.value,
+and use only confirmed details. Show the profile and obtain confirmation before
+saving profile.fhir.json. Create sources/, drafts/ and records/ without
+overwriting anything. For an existing folder, require the selected confirmed
+profile. Stop on missing or conflicting identity. Never rewrite an existing ID.
 
-## Import a document
+## Work with plain files
 
-Follow the [extraction instructions](../../prompts/extract.md).
-Confirm source identity separately from profile creation; use the retained
-user-attribution procedure for personal notes without identifiers. An attribution
-cannot override conflicting identity evidence.
+The [portable tools](../../docs/portable-files.md) are optional. Run them
+locally on authorized inputs when available. Report the actual paths, coverage,
+checks and limitations. Use the manual workflow when tools are unavailable.
+Keep a manual record separate if it lacks the data required for a scripted check.
 
-Retain the authorized source unchanged in `sources/`, with no filename collision.
-Create a fresh `drafts/<import-name>/` with `bundle.fhir.json`, `evidence.md` and
-`review.md`. Reuse the confirmed Patient ID. Source attachment paths must resolve
-from the draft folder and remain valid after copying to `records/<import-name>/`.
-Never overwrite an earlier import or mutate the profile to match a document.
-
-Show a readable summary and field citations. Itemize unreadable pages, unsupported
-facts, normalizations and unresolved questions. Stop on unreadable input instead
-of guessing; request a separately retained readable export or labeled transcription.
-Record whether the actual draft Bundle and each resource were schema-checked,
-with input paths and result, or why checks could not run. The command in
-[schema references](../../docs/schemas.md) checks only the invented example.
-
-## Propose terminology mappings
-
-Use the [terminology guide](../../docs/terminology.md) and
-[local helper](scripts/terminology.py). Without `--package`, search/check use the
-shipped pinned LOINC subset, English/PT-BR Janusmed aliases and UCUM definitions.
-Search labels automatically across these terms and useful language variants;
-do not ask the user to identify the language first. Retain the original spelling.
-Search language cannot establish specimen, clinical equivalence or numeric/date
-locale. At setup or when broader coverage would help, offer once: use the bundled
-vocabulary, import an existing official ZIP, or download full LOINC after account
-creation. Honor a supplied preference and retain it in private setup/review notes;
-declining is supported and must not trigger repeated prompts for unmatched labels.
-For a download, follow the separate local-terminal credential procedure; never
-request passwords in chat. Do not fetch during extraction. If definitions are
-unavailable or context is insufficient, continue with source text and record gaps.
-
-You may propose a new mapping in the draft. Cite the source support for every
-relevant LOINC axis and UCUM assignment. Abstain when context is missing,
-conflicting or ambiguous, even if search returns one candidate. Keep source codes
-distinct from proposed codes in the evidence. Preserve source `code.text`, unit,
-value, comparator and date; add supported native FHIR coding only. Retain the
-proposal, catalog pins, alternatives and helper check result beside the draft.
-The check verifies membership and declared context, not clinical equivalence.
-Reuse a reviewed mapping only within its explicit approved conditions, with
-citations for this source and review of the new draft. No accepted file changes.
-An alias match is discovery only. You may propose new aliases or conditional
-mappings beside the private draft; adding them to the shared vocabulary requires
-separate review, provenance and redistribution rights. Never invent approval
-metadata or silently promote a patient's draft into repository terminology.
-
-## Query or correct records
-
-- **Query:** follow [query instructions](../../prompts/query.md). Ask for the
-  question, date range if relevant, selected record versions and citations.
-  Identify draft records as unreviewed. Answer with citations and read coverage;
-  leave all files unchanged.
-- **Correct:** follow [correction instructions](../../prompts/correct.md). Require
-  the exact prior version, target field, reason and evidence. Save a separate
-  draft with before/after details in a fresh correction folder. Preserve the
-  prior record, evidence and decision; do not update related records automatically.
+- **Import** — Follow [extract](../../prompts/extract.md). Confirm document
+  identity separately. Use [inspect_pdf.py](scripts/inspect_pdf.py) for PDF
+  triage and [import.py](scripts/import.py) to retain one source and start a
+  draft. Complete extraction and review notes before running
+  [validate.py](scripts/validate.py) and [coverage.py](scripts/coverage.py).
+  Only compare authorized records with [duplicates.py](scripts/duplicates.py).
+- **Query** — Follow [query](../../prompts/query.md). Use
+  [query.py](scripts/query.py) for an authorized current records directory.
+  Read selected versions directly for narrower or historical requests.
+  A query writes nothing.
+- **Correction** — Follow [correct](../../prompts/correct.md). Review the
+  exact predecessor, then prepare a complete replacement import separately.
+  Use [history.py](scripts/history.py) for authorized history checks. Leave
+  the original and related imports intact.
 
 ## Human review
 
-Leave imports and corrections as drafts until explicit human approval of the
-exact final files, including any mapping proposal and its evidence. Validation,
-a source's `final` status and an agent's summary are not approval. Every changed draft needs fresh review.
-
-Only after that approval, copy the reviewed files unchanged to a fresh directory
-under `records/`. Keep source paths valid. Record the actual reviewer, date,
-person ID, exact approved files/version and remaining concerns in a separate
-acceptance note; never invent a decision or reviewer. For a correction identify
-the superseded version and retain it. See the [review checklist](../../docs/how-to.md#review-a-draft).
-
-The user controls file protection and review; these instructions do not enforce
-access control or revisions. Provide no diagnosis or treatment advice.
+Show field citations, values, uncertainties, missing pages and proposals.
+Wait for explicit approval of the exact files. Only then copy the reviewed
+files unchanged to a fresh records/NAME/ and add the actual human decision
+separately. Follow [acceptance and versioning](../../docs/portable-files.md#review-corrections-and-overlap)
+for machine-readable records. For manual records retain reviewer, date, person
+ID, approved files/version, concerns and any superseded version in a separate
+note. Never manufacture approval. Check that retained sources still resolve.

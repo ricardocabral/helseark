@@ -25,7 +25,9 @@ For your first import, follow [Save your first health record](tutorial.md).
 3. Ask the agent to save the returned Bundle, field citations and unresolved
    questions there as drafts. If it cannot write files, save its output yourself.
    See the [complete example](../examples/README.md) for the expected format.
-4. [Review the draft](#review-a-draft). The [schema check](schemas.md#optional-structural-validation) is optional and cannot replace review.
+4. Use the [portable checks](portable-files.md) to validate the actual draft and
+   list gaps. Compare possible duplicates only against authorized history.
+   [Review the draft](#review-a-draft) against the original.
 
 If the PDF is unreadable, stop and supply a separate readable export or labeled
 transcription, retaining the original. Personal notes remain user-reported
@@ -40,6 +42,9 @@ in the source and flag them in the review note.
 3. Check the answer against its cited records and sources.
    Check which files it searched and which facts remain unknown or conflicting.
 
+Use [record queries](portable-query.md) only with permission to read the full
+selected records directory including superseded versions. For narrower access,
+read only the selected files manually and state the limit on coverage.
 A query must leave records unchanged. A failed read cannot support an absence claim.
 
 ## Propose a correction
@@ -47,7 +52,8 @@ A query must leave records unchanged. A failed read cannot support an absence cl
 1. Ask the Helseark skill to propose a correction.
 2. Supply the person's ID, exact prior file/revision, field, reason and supporting evidence.
    Label user statements as user statements.
-3. Save the corrected resource separately with its citations and field-level before/after list.
+3. Save a separate replacement draft of the complete import. Preserve unaffected
+   resources and IDs. Include citations and a field-level before/after list.
    Identify the prior version and affected references. Do not update related resources automatically.
 4. [Review the new draft](#review-a-draft). Preserve the prior source, accepted record, evidence and review.
 
@@ -78,4 +84,6 @@ mapping evidence, decision and unresolved concerns. Keep the reviewed bytes. Acc
 explicit human approval. Any changed draft needs fresh review.
 
 For corrections, retain the previous accepted version and record which version
-supersedes it. These instructions do not enforce review, store revisions or select versions automatically.
+supersedes it. For scripted queries, use the [review procedure](portable-files.md#review-corrections-and-overlap).
+Check the file inventory before approval and retain the actual decision in
+`acceptance.json` beside the reviewed copy. Handwritten decisions remain manual.

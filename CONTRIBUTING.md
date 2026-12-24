@@ -13,7 +13,8 @@ large changes, open an issue to align on scope and design. Keep changes focused.
 ## Choose the right scope
 
 Helseark's core consists of the [agent skill](skills/helseark/SKILL.md), shared
-instructions, three task references, FHIR R4 schemas and a complete invented example.
+instructions, three task references, FHIR R4 schemas, invented examples and
+[optional portable scripts](docs/portable-files.md).
 Preserve precision, explicit person identity, source evidence, human
 review and accepted history. See [SCOPE.md](SCOPE.md) for deferred work. Existing
 Python/CLI and legacy agent-kit work remains optional and preserved; their setup
@@ -52,9 +53,12 @@ PY
 git diff --check
 ```
 
-For the local terminology helper and its invented examples, also run:
+For portable files and terminology, also run the focused checks below.
+Install Poppler locally to include PDF tests. They require `pdfinfo`,
+`pdftotext` and `pdfimages` on PATH.
 
 ```sh
+uv run --no-sync python -m unittest discover -s tests -p 'test_portable*.py' -v
 uv run --no-sync python -m unittest discover -s tests -p 'test_terminology*.py' -v
 ```
 

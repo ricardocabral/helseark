@@ -39,8 +39,10 @@ Confirm that the document belongs to that person. For a personal note without
 identity details, the agent asks who wrote it and whom it describes, then retains
 your attribution separately. Keep the original note unchanged.
 
-The agent retains your source in `sources/` and saves three files in a fresh
-`drafts/<import-name>/`: `bundle.fhir.json`, `evidence.md` and `review.md`.
+The agent retains your source in `sources/` and creates a fresh draft
+in `drafts/<import-name>/` with `bundle.fhir.json`, `evidence.md` and `review.md`.
+The [optional scripts](portable-files.md) also save `import.json` for source
+hashes and page coverage. Keep any machine citations and proposals with the draft.
 It shows a readable summary, source citations and unresolved questions. If it
 cannot read a PDF, supply a separate readable export or labeled transcription;
 do not let it guess the contents.
@@ -56,7 +58,8 @@ If you approve the exact final files, explicitly tell the agent. It will retain
 those files unchanged in a new `records/<import-name>/` with a separate acceptance
 note recording your name, review date, person ID, exact files/version approved
 and any remaining concerns. Sources and earlier accepted files stay unchanged.
-These instructions rely on you and your agent to follow review and versioning.
+For scripted queries, use [acceptance.json](portable-files.md#review-corrections-and-overlap)
+for that note. Check the inventory of files before approving them.
 
 For another import, ask the same skill to read the next selected document using
 your existing profile. To ask a question or propose a correction, use the same

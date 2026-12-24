@@ -37,6 +37,10 @@ agent receives what you share. See [privacy boundaries](docs/explanation/privacy
 
 - [Helseark skill](skills/helseark/SKILL.md) and its [shared agent instructions](instructions.md).
 - [Task guide](docs/how-to.md) and [complete invented example](examples/README.md).
+- [Portable tools](docs/portable-files.md) for PDF inspection, import, validation,
+  coverage, duplicate detection and history, plus [record queries](docs/portable-query.md).
+- [Modeling guide](docs/modeling.md) and [invented checkup](examples/checkup/README.md)
+  covering lab panels, imaging, exercise stages and questionnaires.
 - [Schemas and validation](docs/schemas.md): clinical records use FHIR R4, an open health-data standard.
 - [Evidence and human review](docs/explanation/evidence-and-review.md).
 - [Local terminology search and reviewed mappings](docs/terminology.md): bundled

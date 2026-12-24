@@ -102,10 +102,23 @@ separately retained export or labeled transcription. No OCR runs automatically.
 Any diagnostic on Poppler's error stream stops PDF intake, even if the
 command exited successfully. No result is inferred from missing text.
 
+With authorization to retain extracted text locally, add `--retain-pages`
+to the PDF import command. This creates a private `pages.json` containing
+the source digest, extraction provenance, page numbers, rotations and
+raw text. It may contain sensitive data and corrupt characters. Review the
+displayed original before citing any passage. For `pdf-page` evidence use
+the printed `extractionSha256` (the digest of the exact file), copy the
+artifact's `extraction` object, and set `page` and `pageRotationApplied`
+from the corresponding entry. Use coordinate space
+`displayed-cropbox-top-left-normalized`. Keep the artifact with the reviewed
+files. By default only page metadata is saved.
+
 Import needs the confirmed profile. It copies identical source bytes once
 under their digest and extension and creates a **draft scaffold** containing
 the Patient and DocumentReference. The agent supplies the extraction, citations,
-coverage and review notes. Do not approve the empty scaffold. New drafts never
+coverage and review notes. Replace both placeholder notes, including their
+headings. The history check rejects pending pages and scaffold notes.
+New drafts never
 overwrite existing files. A failed write may leave a retained source or an
 incomplete draft. Inspect those files and use a fresh name to retry. Run
 `validate.py` only after completing the draft. Keep the originals and review any

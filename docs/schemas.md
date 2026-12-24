@@ -30,6 +30,26 @@ Generated entries label assigned IDs and file bookkeeping. This uses the existin
 schema unchanged. The example's source digest is supplied; prompts can instead
 produce readable field citations without any hash or archive setup.
 
+## Check the selected draft
+
+Run the [portable validator](portable-files.md) on the actual directory with
+Python 3.12 and `jsonschema`. Supply the confirmed UUID as `PERSON`.
+
+```sh
+python3 skills/helseark/scripts/validate.py "$DRAFT" --person "$PERSON"
+```
+
+Review warnings and check the displayed sources yourself. Use the
+[modeling guide](modeling.md) for complex reports. The following schemas
+describe optional supporting files or command output.
+
+| Contract | Purpose |
+| --- | --- |
+| [Import](../schemas/portable/import.schema.json) | Source digests and coverage by physical page |
+| [Mapping proposal](../schemas/portable/mapping-proposal.schema.json) | Candidate coding, context and evidence for review |
+| [Acceptance](../schemas/portable/acceptance.schema.json) | Human decision, reviewed files and optional predecessor |
+| [Query result](../schemas/portable/query-result.schema.json) | Current matches, search scope and citation links |
+
 ## Optional structural validation
 
 **The command below checks the supplied example, not your imported records.**

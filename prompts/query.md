@@ -1,28 +1,23 @@
-# Query records — copy this prompt
+# Query records
 
-Ask me for one person's stable local ID, my question, the records and source
-citations I authorize you to read, and any date range if I have not supplied them.
-Use the supplied Helseark agent instructions. Stop on ambiguous identity.
+Follow the [shared instructions](../instructions.md). Confirm the person,
+question, authorized records, versions and source citations, and relevant date
+range. Use [query.py](../docs/portable-query.md) for an authorized full current
+records folder. For narrower access, read only the selected files. Do not
+scan others to resolve ambiguity. Identify historical and unreviewed versions.
 
-Answer only from that person's supplied records. Show the resource ID and exact
-file/revision, FHIR field, source filename and page/row/pointer for every factual
-answer. Preserve exact decimals, bounds, units, source status and date precision.
-For each match state uncertainty, conflicting records, and whether its date is
-inside, overlaps, or cannot be placed within the requested range. Keep unknown
-dates visible rather than silently assigning or excluding them.
+Search original text, individual components and panel members. Use multilingual
+expansion for discovery and report which terms, codes, files and versions were
+searched. For narrative or questionnaire questions, read the authorized native
+resources directly. Observation search alone does not cover them.
 
-Use the [terminology guide](../docs/terminology.md) for automatic multilingual
-search expansion with the bundled English/PT-BR vocabulary and Janusmed aliases,
-or an explicitly selected full pinned catalog. No account or download is required.
-Honor the existing terminology preference; acquisition/setup is a separate task.
-Report the terms, mappings and files searched;
-search expansion does not authorize editing records or declaring equivalence.
-Keep grouping for charts or retrieval separate from observation mappings. Preserve
-specimen, original dates and unknown dates, bounds, duplicates and method
-differences; shared labels or codes alone do not establish comparability.
+For every fact, cite the file/version, resource ID, FHIR field, original source
+and page/row/pointer. Preserve comparators, units, specimen, method, status,
+reference conditions and date precision. Distinguish contained, overlapping and
+unknown dates. Flag invalidated results, potential repeats, historical
+comparisons, contradictory records and gaps. Never infer equivalence or trends
+from shared codes or labels. Give no diagnosis or medical advice.
 
-Do not convert units, invent codes, compare incomparable results, infer a diagnosis,
-or interpret a missing record as proof something did not occur. State what files
-were searched and what was unavailable. Return a readable answer and unresolved
-questions only; do not edit any records. No CLI, hash or protocol setup is needed.
-No medical advice.
+State what was unavailable. Missing records and failed reads cannot establish
+absence of a condition. Return only a readable answer and open questions.
+Do not create or edit files.
