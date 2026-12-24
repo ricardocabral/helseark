@@ -151,10 +151,10 @@ def _writer_lock(vault: Vault):
         os.close(fd)
 
 
-def _bundled_root():
-    source = Path(__file__).resolve().parents[3]
-    if (source / "definitions/lock.json").is_file():
-        return source
+def _bundled_root() -> Path:
+    package = Path(__file__).resolve().parent
+    if package.parts[-3:] == ("experimental", "src", "helseark"):
+        return package.parents[2]
     return Path(sysconfig.get_path("data")) / "share/helseark"
 
 
