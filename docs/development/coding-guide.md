@@ -8,6 +8,7 @@
 | `instructions.md`, `prompts/` | Agent instructions and extraction/query/correction prompts |
 | `examples/` | Complete invented source, FHIR Bundle and citations |
 | `docs/tutorial.md`, `docs/how-to.md`, `docs/schemas.md` | User walkthrough, task guide and schema reference |
+| `skills/helseark/scripts/` | [Portable tools](../portable-files.md) for plain files — `inspect_pdf.py`, `import.py`, `validate.py`, `coverage.py`, `duplicates.py`, `history.py` and `query.py` |
 | `skills/helseark/scripts/clinical_tokens.py`, `pdf_quality.py` | Shared standard-library checks for clinical quotes and PDF text |
 | `skills/helseark/scripts/terminology.py` | Standalone local terminology helper; separate from the experimental runtime |
 | `vocabulary/` | Pinned bilingual starter definitions, authorized retrieval aliases and notices; no clinical records |
