@@ -8,13 +8,31 @@ notes into health records you can keep, query and correct. Ask an agent you
 choose to organize the files; review its work before accepting a record.
 Your original documents, structured records and citations stay in files you control.
 
+## Install the skill with npx
+
+To make Helseark discoverable in your project, run the
+[Skills CLI](https://github.com/vercel-labs/skills#quick-start) from the project
+directory with Node.js and `npx` available.
+
+```sh
+npx skills add ricardocabral/helseark --skill helseark
+```
+
+Select your agent if prompted. To install for your user across projects,
+append `-g`.
+
+**Keep a local copy of the full repository.** The installer copies the skill
+folder only. Helseark also reads shared instructions, prompts, schemas and
+vocabulary from the repository. Follow the steps below to use those files
+together. You can also skip installation and open the skill directly.
+
 ## Start with one document
 
-Download this repository using **Code → Download ZIP**, unzip it, and open the
-folder in Claude Code, Codex or another coding agent that can read and write
-local files. No Helseark installation is required.
+Clone the repository or use **Code → Download ZIP** and unzip it. Open the
+repository root in Claude Code, Codex or another coding agent that can read
+and write local files. Keep private health records outside this folder.
 
-Paste this prompt:
+Use this prompt to select the repository copy of the skill and its scripts.
 
 ```text
 Use the Helseark skill at skills/helseark/SKILL.md to organize my lab report.
@@ -24,10 +42,6 @@ The [skill](skills/helseark/SKILL.md) asks for your document, person and private
 folder, creates or reuses your profile, and saves a draft with source citations.
 Compare it with the original before explicitly approving it. You can also ask the
 skill to organize a personal note, query records or propose a correction.
-
-The file path tells the agent where to read the skill; no skill installation or
-automatic discovery is assumed. Keep the repository's schemas and supporting files
-with it. You do not need to copy the workflow into each conversation.
 
 For a guided walkthrough, follow [Save your first health record](docs/tutorial.md).
 Use only documents you authorize the agent and its provider to read. A cloud
