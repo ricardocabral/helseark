@@ -207,22 +207,45 @@ def _ref_text(ref):
     return f'{ref.resourceType}/{ref.id}/_history/{ref.versionId}'
 
 
+def _matches_code(concept: dict, filters: ObservationFilter) -> bool:
+    if filters.exactSourceLabel is not None and concept.get('text') != filters.exactSourceLabel:
+        return False
+    if filters.code is None and filters.codeSystem is None:
+        return True
+    return any(
+        (filters.code is None or coding.get('code') == filters.code)
+        and (filters.codeSystem is None or coding.get('system') == filters.codeSystem)
+        for coding in concept.get('coding', [])
+    )
+
+
 def observations(vault: Vault, person: PersonId, filters: ObservationFilter, *, at: Head | None = None) -> Iterator[ObservationRow]:
+    """Return one row per observation with every component and its evidence.
+
+    Label, code and system selectors apply to a single observation or component
+    code concept. Code and system selectors must match the same coding within it.
+    """
     if not isinstance(filters,ObservationFilter):
         raise ArchiveError('INVALID_FILTER','Expected an ObservationFilter.')
     resources,evidence,issues,_ = _graph(vault,person,at)
     window = _date_window(filters.fromDate,filters.toDate)
+    filter_codes = any(value is not None for value in (filters.exactSourceLabel, filters.code, filters.codeSystem))
     for r in resources:
         if r['resourceType']!='Observation':
             continue
         if not filters.includeInvalidated and r.get('status') in ('cancelled','entered-in-error'):
             continue
-        code = r.get('code',{})
-        if filters.exactSourceLabel is not None and code.get('text')!=filters.exactSourceLabel:
-            continue
-        if filters.code is not None or filters.codeSystem is not None:
-            if not any((filters.code is None or c.get('code')==filters.code) and
-                       (filters.codeSystem is None or c.get('system')==filters.codeSystem) for c in code.get('coding',[])):
+        code = r.get('code', {})
+        components = r.get('component', [])
+        matched_code_paths = []
+        if filter_codes:
+            if _matches_code(code, filters):
+                matched_code_paths.append('/code')
+            matched_code_paths.extend(
+                f'/component/{index}/code' for index, component in enumerate(components)
+                if _matches_code(component.get('code', {}), filters)
+            )
+            if not matched_code_paths:
                 continue
         kind,effective,precision,relation,bucket = _time(r,window)
         if relation is None:
@@ -233,8 +256,9 @@ def observations(vault: Vault, person: PersonId, filters: ObservationFilter, *, 
         quantity = value if value_type=='valueQuantity' else {}
         yield ObservationRow(ref,effective,precision,relation,code,value,quantity.get('unit'),quantity.get('comparator'),
             r.get('referenceRange',[]),r.get('method'),r.get('specimen'),r.get('status'),tuple(evidence.get(target,())),
-            tuple(issues.get(target,())),value_type,kind,bucket,r.get('component',[]),r.get('dataAbsentReason'),
-            r.get('note',[]),r.get('interpretation',[]),r.get('hasMember',[]),r.get('derivedFrom',[]))
+            tuple(issues.get(target,())),value_type,kind,bucket,components,r.get('dataAbsentReason'),
+            r.get('note',[]),r.get('interpretation',[]),r.get('hasMember',[]),r.get('derivedFrom',[]),
+            matchedCodePaths=tuple(matched_code_paths))
 
 
 def timeline(vault: Vault, person: PersonId, *, at: Head | None = None) -> Iterator[TimelineRow]:

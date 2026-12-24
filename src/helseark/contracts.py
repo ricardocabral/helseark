@@ -363,6 +363,12 @@ class EvidenceRef:
 
 @dataclass(frozen=True)
 class ObservationRow:
+    """Complete query projection with source evidence and native code match paths.
+
+    matchedCodePaths contains JSON pointers such as /code and /component/0/code.
+    It is empty when the query has no label, code or system selector.
+    """
+
     resourceRef: ResourceRef
     effective: JsonValue
     timePrecision: str
@@ -386,6 +392,7 @@ class ObservationRow:
     interpretation: JsonValue
     hasMember: JsonValue
     derivedFrom: JsonValue
+    matchedCodePaths: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
