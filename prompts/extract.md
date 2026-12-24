@@ -19,6 +19,8 @@ Stop on unreadable input and ask for a separate readable source or labeled
 transcription. Retain omissions and uncertainties in the review note.
 
 Return bundle.fhir.json, evidence.md and review.md, plus any import manifest,
-machine evidence and mapping proposals. Save only to an authorized fresh
-destination. Report validation and coverage for the actual files. Request
-explicit human review. No clinical advice or automatic acceptance.
+authorized page extraction, machine evidence and mapping proposals. Replace
+the placeholder notes and record coverage for each page in the manifest.
+Save only to an authorized fresh destination. Report validation and coverage
+for the actual files. Request explicit human review. No clinical advice or
+automatic acceptance.

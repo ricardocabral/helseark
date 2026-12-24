@@ -30,17 +30,20 @@ The [portable tools](../../docs/portable-files.md) are optional. Run them
 locally on authorized inputs when available. Report the actual paths, coverage,
 checks and limitations. Use the manual workflow when tools are unavailable.
 Keep a manual record separate if it lacks the data required for a scripted check.
+Commands that scan `records/` read every version and its linked sources,
+including superseded imports. Use them only with permission for that full scope.
+For narrower access, inspect only the authorized files manually.
 
 - **Import** — Follow [extract](../../prompts/extract.md). Confirm document
   identity separately. Use [inspect_pdf.py](scripts/inspect_pdf.py) for PDF
   triage and [import.py](scripts/import.py) to retain one source and start a
-  draft. Complete extraction and review notes before running
+  draft. Use `--retain-pages` only with permission to save extracted text.
+  Complete extraction and review notes before running
   [validate.py](scripts/validate.py) and [coverage.py](scripts/coverage.py).
   Only compare authorized records with [duplicates.py](scripts/duplicates.py).
 - **Query** — Follow [query](../../prompts/query.md). Use
-  [query.py](scripts/query.py) for an authorized current records directory.
-  Read selected versions directly for narrower or historical requests.
-  A query writes nothing.
+  [query.py](scripts/query.py) for current Observations. Read selected
+  versions directly for historical requests. A query writes nothing.
 - **Correction** — Follow [correct](../../prompts/correct.md). Review the
   exact predecessor, then prepare a complete replacement import separately.
   Use [history.py](scripts/history.py) for authorized history checks. Leave

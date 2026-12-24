@@ -3,7 +3,10 @@
 Run the query from the Helseark checkout with Python 3.12 and the same local
 dependencies as the [portable record checks](portable-files.md). Give the script
 the selected person's `records/` directory and the UUID from the confirmed
-`profile.fhir.json`.
+`profile.fhir.json`. Run this only with permission to read all versions and
+their linked sources. For narrower access, inspect only the selected files
+manually. Keep the output private. It can include full Observations, sibling
+components, source documents' metadata and quoted passages.
 
 ```sh
 python3 skills/helseark/scripts/query.py /path/to/person/records \
@@ -14,9 +17,10 @@ python3 skills/helseark/scripts/query.py /path/to/person/records \
 The UUID in the command belongs to the invented example. Its draft stays
 unreviewed, so querying `examples/records` returns zero results.
 
-The script reads current accepted import versions. The acceptance file must
-bind the complete set of reviewed files. A correction replaces its predecessor
-in the query. Drafts are outside the scan. If identity, the reviewed bytes or
+The script checks every accepted version and its retained sources before
+filtering current Observations. Each acceptance file must bind the complete
+set of reviewed files. A correction replaces its predecessor in the results.
+Drafts are outside the scan. If identity, the reviewed bytes or
 another required check fails, the script exits 2. A successful query prints
 one [JSON result](../schemas/portable/query-result.schema.json) to stdout.
 `searched` lists current versions considered for the filters. The query runs
@@ -35,10 +39,10 @@ offline and leaves the archive unchanged.
   percentage or absolute marker and printed unit. An unqualified search can
   return both quantities. Check the original units before comparing results.
   Expanded matches are marked `vocabulary-retrieval-only`. Direct text matches
-  remain visible regardless of coding. The result gives the catalog pin,
-  candidate codes, expanded terms and alias IDs matching the search input.
-  If more than 100 candidates matched the vocabulary
-  search, `truncated` is true. Treat matches as candidates for inspection.
+  do not need a LOINC code. Coding filters still apply. The result gives the
+  catalog pin, candidate codes, expanded terms and alias IDs matching the
+  search input. If more than 100 candidates matched the vocabulary search,
+  `truncated` is true. Treat matches as candidates for inspection.
 - `--code` and `--system` compare literal values. When both are supplied they
   must match the same coding. These filters also restrict which coding displays
   and LOINC codes can match `--test`. `--method` matches the Observation method's
@@ -70,8 +74,9 @@ script retains all source statuses, including cancelled and entered-in-error.
 The resolved Specimen, where present, is included with the result.
 
 For a field citation, follow `evidence[].target.pointers` within the Observation,
-then use the evidence entry's quote, locator and source digest. Its
-`sourceDocument` refers to a DocumentReference in `sources[record]`. Attachment
+then use the quote, locator and source digest of a `kind: source` entry.
+Its `sourceDocument` refers to a DocumentReference in `sources[record]`.
+Generated fields and user entries have separate attribution. Attachment
 URLs are relative to the accepted record folder. `sources[record]` inventories
 source documents for the import. Use the evidence pointer to attribute a
 particular field to a source. Read `records/<record>/evidence.md` for

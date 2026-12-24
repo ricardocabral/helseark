@@ -90,15 +90,18 @@ precision, corruption and offline failure cases where the change touches them.
 Use `tmp_path`/temporary directories and subprocesses for real process boundaries.
 A source-text assertion is not proof of behavior. Do not weaken tests to hide a
 regression. Default CI runs the documented schema command and `tests/test_examples.py`
-against the actual invented source, FHIR and evidence files, plus focused
-`test_terminology*.py` helper/example checks. Terminology tests use tiny synthetic
-packages and the shipped vocabulary; acquisition tests use synthetic HTTPS
-responses without an account. They exercise offline lookup, corruption and ambiguity behavior; they do
-not establish clinical equivalence. Catalog pins and evidence are supporting
-materials, never a second editable clinical store. Use the commands in
-[CONTRIBUTING.md](../../CONTRIBUTING.md); these need only the existing schema
-dependencies, with no project installation, PDF extra or vault. Keep new example
-checks small and specific; they do not prove clinical truth or human acceptance.
+against the actual invented source, FHIR and evidence files. It also runs
+`test_portable*.py` and `test_terminology*.py`. Portable PDF tests use local
+Poppler tools (`pdfinfo`, `pdftotext`, `pdfimages`) and synthetic PDFs.
+Terminology tests use synthetic packages and the shipped vocabulary.
+Acquisition tests use synthetic HTTPS responses without an account.
+These checks cover offline lookup, corruption and ambiguity. Catalog pins
+and evidence support review. They cannot establish clinical equivalence.
+
+Use the commands in [CONTRIBUTING.md](../../CONTRIBUTING.md). They need
+the schema dependencies and Poppler for PDF tests. No project installation,
+PDF extra or vault is required. Keep new example checks small and specific.
+They cannot prove clinical truth or human acceptance.
 
 Run focused tests locally. The preserved experimental application suites run
 remotely through “Experimental CLI (manual)” only when explicitly requested.

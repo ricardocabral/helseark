@@ -2,14 +2,16 @@
 
 Follow the [shared instructions](../instructions.md). Confirm the person,
 question, authorized records, versions and source citations, and relevant date
-range. Use [query.py](../docs/portable-query.md) for an authorized full current
-records folder. For narrower access, read only the selected files. Do not
-scan others to resolve ambiguity. Identify historical and unreviewed versions.
+range. Use [query.py](../docs/portable-query.md) only with permission to read
+all versions and linked sources, including superseded imports. It returns
+current Observations. For narrower access or historical requests, read only
+the selected files. Identify historical and unreviewed versions explicitly.
 
 Search original text, individual components and panel members. Use multilingual
-expansion for discovery and report which terms, codes, files and versions were
-searched. For narrative or questionnaire questions, read the authorized native
-resources directly. Observation search alone does not cover them.
+expansion (`--test` with `--expand`) for discovery. Report which terms,
+codes, files and versions were searched, including any truncation. For
+narrative or questionnaire questions, read the authorized native resources
+directly. Observation search alone does not cover them.
 
 For every fact, cite the file/version, resource ID, FHIR field, original source
 and page/row/pointer. Preserve comparators, units, specimen, method, status,

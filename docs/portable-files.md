@@ -21,6 +21,13 @@ resource's native `subject` or `patient` field. Keep originals in `sources/`
 and attach them through `DocumentReference` URLs of the form
 `../../sources/filename` with special characters percent-encoded.
 
+Resolve `DiagnosticReport.result` to an Observation and
+`DiagnosticReport.media[].link` to a Media resource in the same Bundle.
+Each `Observation.hasMember` and `Observation.derivedFrom` link must also
+resolve to a supported target. A specimen given only as text can use
+`specimen.display`. When a specimen reference is supplied, it must resolve
+to a Specimen in the Bundle.
+
 A correction is a complete replacement draft of the previous **import**.
 Preserve every unaffected resource, its ID and citations. Identify the prior
 version, reason, field changes and affected references in the review note.
@@ -132,6 +139,12 @@ and review any overlap even when filenames or hashes differ.
 
 ## Review, corrections and overlap
 
+Commands that scan `records/` check all versions and their linked sources
+before selecting current imports. This includes `duplicates.py`, history,
+coverage on the records directory and [queries](portable-query.md). For
+narrower permissions, check the draft and compare only authorized files
+manually.
+
 ```sh
 python3 "$S/coverage.py" "$PRIVATE/drafts/visit-a" --person "$PERSON"
 python3 "$S/duplicates.py" "$PRIVATE/drafts/visit-a" --records "$PRIVATE/records" --person "$PERSON"
@@ -163,10 +176,12 @@ fresh `records/NAME/`. Add a separate `acceptance.json` there following the
 [acceptance schema](../schemas/portable/acceptance.schema.json). Set version
 to 1, personId to the confirmed UUID, record to NAME, decision to approved,
 reviewer to the actual reviewer, date to the decision date (YYYY-MM-DD),
-files to the exact reviewed inventory and concerns to a list of remaining
-concerns. A correction also supplies supersedes (prior directory name) and
-reason. Never add an approval to a draft or manufacture approval from hashes.
-The note records a human assertion and cannot authenticate it.
+`files` to the exact reviewed inventory and concerns to a list of remaining
+concerns. The inventory excludes `acceptance.json` itself. Drafts containing
+`acceptance.json` fail validation. For a correction, set `supersedes` to
+the prior directory name and include the required `reason`. Never infer
+approval from hashes. The note records a human assertion and cannot
+authenticate it.
 
 ```sh
 python3 "$S/history.py" "$PRIVATE/records" --person "$PERSON"
