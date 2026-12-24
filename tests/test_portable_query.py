@@ -99,6 +99,67 @@ class PortableQueryTests(unittest.TestCase):
                 self.assertEqual(out['retrieval']['purpose'], 'retrieval-only')
                 self.assertIn('30522-7', out['retrieval']['codes'])
 
+    def test_expansion_finds_aliases_in_components_and_keeps_their_source(self):
+        folder = self.copy_draft()
+        path = folder / 'bundle.fhir.json'
+        bundle = read_json(path)
+        panel = bundle['entry'][1]['resource']
+        panel['component'] = [{'code': {'text': 'mau colesterol'}}]
+        source = self.root / 'sources' / 'component.csv'
+        source.write_text('label\nmau colesterol\n', encoding='utf-8')
+        document = dict(resourceType='DocumentReference', id=REPORT, status='current', subject=SUBJECT,
+                        content=[{'attachment': {'url': '../../sources/component.csv', 'contentType': 'text/csv'}}])
+        bundle['entry'].append({'fullUrl': 'urn:uuid:' + REPORT, 'resource': document})
+        path.write_text(render(bundle), encoding='utf-8')
+        evidence_path = folder / 'evidence.json'
+        evidence = read_json(evidence_path)
+        citation = {
+            'kind': 'source', 'sourceDocument': 'DocumentReference/' + REPORT,
+            'target': {'reference': 'Observation/' + panel['id'], 'pointers': ['/component/0/code/text']},
+            'quote': 'mau colesterol', 'sourceSha256': sha256(source.read_bytes()),
+            'locator': {'kind': 'csv-cell', 'row': 1, 'column': 'label', 'delimiter': ','},
+        }
+        evidence['entries'].append(citation)
+        evidence_path.write_text(render(evidence), encoding='utf-8')
+        self.approve_fixture(folder)
+
+        self.assertEqual(self.query('--test', 'LDL cholesterol')['results'], [])
+        out = self.query('--test', 'LDL cholesterol', '--expand')
+        row, = out['results']
+        self.assertEqual(row['matches'], [{'pointer': '/component/0/code', 'kind': 'vocabulary-retrieval-only'}])
+        self.assertIn('mau colesterol', out['retrieval']['terms'])
+        self.assertIn(citation, row['evidence'])
+        self.assertIn(document, out['sources'][row['record']])
+        self.assertEqual(row['observation'], panel)
+
+    def test_expansion_cannot_override_explicit_loinc_with_a_shared_label(self):
+        folder = self.copy_draft()
+        path = folder / 'bundle.fhir.json'
+        bundle = read_json(path)
+        bundle['entry'][1]['resource']['component'] = [
+            {'code': {'text': 'Lymphocytes', 'coding': [{'system': 'http://loinc.org', 'code': code},
+                                                       {'system': 'urn:local', 'code': 'shared'}]}}
+            for code in ('731-0', '736-9')
+        ]
+        path.write_text(render(bundle), encoding='utf-8')
+        self.approve_fixture(folder)
+        for marker, index in (('#', 0), ('%', 1)):
+            with self.subTest(marker=marker):
+                row, = self.query('--test', 'Linfócitos ' + marker, '--expand')['results']
+                self.assertEqual(row['matches'], [{'pointer': f'/component/{index}/code',
+                                                   'kind': 'vocabulary-retrieval-only'}])
+        self.assertEqual(self.query('--test', 'Linfócitos #', '--expand', '--code', 'shared')['results'], [])
+
+    def test_other_person_in_unmatched_record_blocks_the_entire_query(self):
+        self.approve_fixture(self.copy_draft())
+        folder = self.copy_draft('another-import')
+        path = folder / 'bundle.fhir.json'
+        bundle = read_json(path)
+        bundle['entry'][1]['resource']['subject'] = {'reference': 'urn:uuid:' + MEMBER}
+        path.write_text(render(bundle), encoding='utf-8')
+        self.approve_fixture(folder)
+        self.query('--from', '2030', error='PERSON_MISMATCH')
+
     def test_correction_head_and_date_bounds(self):
         self.approve_fixture(self.copy_draft())
         correction = self.copy_draft('corrected')
@@ -133,6 +194,22 @@ class PortableQueryTests(unittest.TestCase):
         self.assertEqual(period['observation']['effectivePeriod'], {'start': '2026-02-27'})
         self.assertEqual(self.query('--from', '2026-03', '--to', '2026-03')['results'], [period])
 
+    def test_partial_period_end_includes_leap_day_and_timing_stays_unknown(self):
+        folder = self.copy_draft()
+        path = folder / 'bundle.fhir.json'
+        bundle = read_json(path)
+        for rid, fields in ((PANEL, {'effectivePeriod': {'end': '2024-02'}}),
+                            (MEMBER, {'effectiveTiming': {'event': ['2023-01-01']}})):
+            observation = dict(resourceType='Observation', id=rid, subject=SUBJECT, status='final',
+                               code={'text': 'Invented measure'}, **fields)
+            bundle['entry'].append({'fullUrl': 'urn:uuid:' + rid, 'resource': observation})
+        path.write_text(render(bundle), encoding='utf-8')
+        self.approve_fixture(folder)
+        period, timing = self.query('--from', '2024-02-29', '--to', '2024-02')['results']
+        self.assertEqual((period['datePrecision'], period['dateRelation']), ('period', 'overlap'))
+        self.assertEqual((timing['datePrecision'], timing['dateRelation']), ('timing', 'unknown'))
+        self.assertEqual(self.query('--from', '2024-03', '--to', '2024')['results'], [timing])
+
     def test_components_members_and_context_filters(self):
         folder = self.copy_draft()
         path = folder / 'bundle.fhir.json'
@@ -146,7 +223,7 @@ class PortableQueryTests(unittest.TestCase):
                 'hasMember': [{'reference': 'urn:uuid:' + MEMBER}],
                 'component': [{
                     'code': {'text': 'Analíte A', 'coding': [{'system': 'urn:local', 'code': 'A'},
-                                                            {'system': 'urn:other', 'code': 'B'}]},
+                                                            {'system': 'urn:other', 'code': 'B', 'display': 'Other'}]},
                     'valueQuantity': {'value': Decimal('1.2300'), 'unit': 'mg/L'},
                     'referenceRange': [{'high': {'value': Decimal('3.00'), 'unit': 'mg/L'}}]
                 }]
@@ -184,6 +261,7 @@ class PortableQueryTests(unittest.TestCase):
         coded, = self.query('--code', 'A', '--system', 'urn:local')['results']
         self.assertEqual(coded['matches'], [{'pointer': '/component/0/code', 'kind': 'coding'}])
         self.assertEqual(self.query('--code', 'A', '--system', 'urn:other')['results'], [])
+        self.assertEqual(self.query('--code', 'A', '--test', 'Other')['results'], [])
         self.assertEqual(self.query('--test', 'analite a', '--from', '2026-03')['results'], [member])
 
 

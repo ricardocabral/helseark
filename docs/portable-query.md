@@ -28,13 +28,17 @@ offline and leaves the archive unchanged.
   display, ignoring accents and case. For inline components, the match applies
   to the component's own code. Each matching Observation appears once.
 - Add `--expand` to search the bundled English and Brazilian Portuguese
-  vocabulary and discovery aliases. Expanded matches use an existing LOINC
-  code or a catalog-derived label and are marked `vocabulary-retrieval-only`.
-  The result gives the catalog pin, candidate codes, expanded terms and
-  matching alias IDs. If more than 100 candidates matched the vocabulary
+  vocabulary and discovery aliases. Expansion compares existing LOINC codes
+  to the candidates. Without a LOINC code it compares labels against the
+  candidates' names and aliases, including aliases in the original record.
+  Expanded matches are marked `vocabulary-retrieval-only`. Direct text matches
+  remain visible regardless of coding. The result gives the catalog pin,
+  candidate codes, expanded terms and alias IDs matching the search input.
+  If more than 100 candidates matched the vocabulary
   search, `truncated` is true. Treat matches as candidates for inspection.
 - `--code` and `--system` compare literal values. When both are supplied they
-  must match the same coding. `--method` matches the Observation method's
+  must match the same coding. These filters also restrict which coding displays
+  and LOINC codes can match `--test`. `--method` matches the Observation method's
   text or display. `--specimen` matches the referenced Specimen type's text
   or display, or the original specimen reference's display. Both text filters
   ignore accents and case.

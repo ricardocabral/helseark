@@ -65,8 +65,10 @@ def normalized(value: str) -> str:
     return ' '.join(plain.split())
 
 
-def labels(concept: dict) -> list[str]:
-    return [concept.get('text', '')] + [c.get('display', '') for c in concept.get('coding', [])]
+def labels(concept: dict, codings: list[dict] | None = None) -> list[str]:
+    if codings is None:
+        codings = concept.get('coding', [])
+    return [concept.get('text', '')] + [c.get('display', '') for c in codings]
 
 
 def matches_text(text: str, names: list[str]) -> bool:
@@ -75,20 +77,25 @@ def matches_text(text: str, names: list[str]) -> bool:
 
 def expansion(test: str) -> tuple[dict, set[str], set[frozenset[str]]]:
     """Load local discovery candidates without assigning record codes."""
-    found = terminology.search(text=test, limit=100)
-    names, codes, aliases = set(), set(), set()
+    found = terminology.search(text=test, limit=100, include_terms=True)
+    codes, aliases = set(), set()
     for candidate in found['candidates']:
         codes.add(candidate['code'])
         aliases.update(alias['id'] for alias in candidate['alias_matches'])
-        names.update((candidate['display'], candidate['axes']['component']))
-        for translation in candidate['translations'].values():
-            names.update(translation.get(key, '') for key in
-                         ('COMPONENT', 'LONG_COMMON_NAME', 'SHORTNAME', 'LinguisticVariantDisplayName'))
-    names.discard('')
     metadata = {'purpose': 'retrieval-only', 'catalog': found['catalog'],
-                'codes': sorted(codes), 'terms': sorted(names), 'aliasIds': sorted(aliases),
+                'codes': sorted(codes), 'terms': found['terms'], 'aliasIds': sorted(aliases),
                 'truncated': found['truncated']}
-    return metadata, codes, {frozenset(terminology.tokens(name)) for name in names}
+    return metadata, codes, {frozenset(terminology.tokens(name)) for name in found['terms']}
+
+
+def matches_expansion(concept: dict, codings: list[dict], names: list[str],
+                      codes: set[str], terms: set[frozenset[str]]) -> bool:
+    """A shared label cannot override a LOINC code, even after filtering."""
+    if not codes:
+        return False
+    if any(c.get('system') == LOINC and c.get('code') for c in concept.get('coding', [])):
+        return any(c.get('system') == LOINC and c.get('code') in codes for c in codings)
+    return any(frozenset(terminology.tokens(name)) in terms for name in names if name)
 
 
 def results(record: Record, args: argparse.Namespace, start: date, end: date,
@@ -130,13 +137,12 @@ def results(record: Record, args: argparse.Namespace, start: date, end: date,
                        and (args.system is None or c.get('system') == args.system)]
             if (args.code or args.system) and not codings:
                 continue
-            names = labels(concept)
+            names = labels(concept, codings)
             if not args.test:
                 kind = 'coding' if args.code or args.system else 'all'
             elif matches_text(args.test, names):
                 kind = 'text'
-            elif (any(c.get('system') == LOINC and c.get('code') in codes for c in codings)
-                  or any(frozenset(terminology.tokens(name)) in terms for name in names if name)):
+            elif matches_expansion(concept, codings, names, codes, terms):
                 kind = 'vocabulary-retrieval-only'
             else:
                 continue

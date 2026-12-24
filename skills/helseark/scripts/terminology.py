@@ -456,11 +456,14 @@ def candidate(row: dict, translations: dict, manifest: dict) -> dict:
                            'translation_members': {lang: translations[lang]['member'] for lang in translated}}}
 
 
-def search(package: Path | None = None, text: str = '', limit: int = 20, **filters: str) -> dict:
+def search(package: Path | None = None, text: str = '', limit: int = 20,
+           *, include_terms: bool = False, **filters: str) -> dict:
     """Find active candidates, ordering exact alias matches before broad names.
 
     Stable code order within each group is retrieval order, never clinical rank.
     Counts describe all matching active, axis-filtered candidates before limit.
+    With include_terms, return labels and discovery aliases of the selected
+    candidates for searching uncoded records against this same catalog pin.
     """
     if not 1 <= limit <= 100 or not text.strip() or len(text) > 1000:
         raise ValueError('search requires text and a limit from 1 to 100')
@@ -494,10 +497,19 @@ def search(package: Path | None = None, text: str = '', limit: int = 20, **filte
         if alias_matches or wanted.issubset(tokens(' '.join(names))):
             result['alias_matches'] = alias_matches
             found.append(result)
-    return {'candidates': sorted(found, key=lambda row: (not row['alias_matches'], row['code']))[:limit],
-            'total_candidates': len(found), 'truncated': len(found) > limit,
-            'catalog': dict(catalog_pins(manifest), diagnostics=manifest['_diagnostics']),
-            'examples_are_whitelist': False, 'human_review_required': True}
+    selected = sorted(found, key=lambda row: (not row['alias_matches'], row['code']))[:limit]
+    response = {'candidates': selected, 'total_candidates': len(found), 'truncated': len(found) > limit,
+                'catalog': dict(catalog_pins(manifest), diagnostics=manifest['_diagnostics']),
+                'examples_are_whitelist': False, 'human_review_required': True}
+    if include_terms:
+        codes = {item['code'] for item in selected}
+        terms = {alias['term'] for alias in manifest['_aliases'] if codes.intersection(alias['candidates'])}
+        for item in selected:
+            for label in (catalog[item['code']], *item['translations'].values()):
+                terms.update(label.get(field, '') for field in ('COMPONENT', 'LONG_COMMON_NAME', 'SHORTNAME',
+                                                                'DisplayName', 'LinguisticVariantDisplayName'))
+        response['terms'] = sorted(terms - {''})
+    return response
 
 
 def unit_syntax(code: str, atoms: dict, prefixes: set) -> dict:
