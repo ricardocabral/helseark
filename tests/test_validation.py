@@ -873,6 +873,7 @@ def test_decimal_comma_integer_does_not_preserve_declared_scale(good):
     ('1,20e-2 mg/L', 'decimal-comma-v1', '0.0120', False),
     ('1,20e-2 mg/L', 'decimal-comma-v1', '0.012', True),
     ('1,20e mg/L', 'decimal-comma-v1', '1.20', True),
+    ('1,20 E3 mg/L', 'decimal-comma-v1', '1.20', True),
     ('−1,20E−2 mg/L', 'decimal-comma-v1', '-0.0120', False),
     ('1,20 × 10⁻² mg/L', 'decimal-comma-v1', '0.0120', False),
     ('1,20 × 10^3 mg/L', 'decimal-comma-v1', '1200', False),
@@ -888,6 +889,14 @@ def test_numeric_transformation_uses_complete_unambiguous_token(good, quote, rul
     result = codes(vault, candidate)
     assert not {'EVIDENCE_QUOTE_MISMATCH', 'TRANSFORMATION_UNVERIFIED'} & result
     assert ('SOURCE_TOKEN_MISMATCH' in result) == mismatch
+
+
+def test_numeric_json_quote_cannot_truncate_source(good):
+    vault, candidate = good
+    replace_source_field(vault, candidate, 'result', '<0,0501 mg/L')
+    item = next(e for e in candidate.evidence['entries'] if e['target']['pointers'] == ['/valueQuantity/value'])
+    item.update(quote='<0,050', transformation={'rule': 'decimal-comma-v1'})
+    assert 'EVIDENCE_QUOTE_MISMATCH' in codes(vault, candidate)
 
 
 @pytest.mark.parametrize('printed,normalized', [('≤', '<='), ('≥', '>=')])
@@ -919,10 +928,14 @@ def test_numeric_transformation_checks_integer_leaf(good):
     assert 'SOURCE_TOKEN_MISMATCH' in codes(vault, candidate)
     result['valueInteger'] = 1234
     assert 'SOURCE_TOKEN_MISMATCH' not in codes(vault, candidate)
+    replace_source_field(vault, candidate, 'result', '<1.234')
+    assert 'SOURCE_TOKEN_MISMATCH' in codes(vault, candidate)
 
 
 @pytest.mark.parametrize('quote,review', [
     ('Coleta: 10/11/2026 às 10:30', True),
+    ('Coleta: 10/11/2026 ÀS 9:30', True),
+    ('Coleta: 10/11/2026 10:30 +15:00', True),
     ('Coleta: 10/11/2026 10:30; emissão: 2026-11-10T13:00:00Z', True),
     ('Coleta: 2026-11-10 10:30; emissão: 10/11/2026 11:00 -03:00', True),
     ('Coleta: 2026-11-10 10:30, zona não informada', True),

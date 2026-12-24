@@ -51,13 +51,18 @@ class PortableValidationTests(unittest.TestCase):
         original = read_json(self.file)
         for patch, error in [
             ({'subject': {'reference': 'Patient/other'}}, 'PERSON_MISMATCH'),
+            ({'subject': {'reference': 'urn:uuid:' + PERSON, 'type': 'Observation'}}, 'REFERENCE_TYPE'),
             ({'effectiveDateTime': '2026-02-31'}, 'INVALID_DATE'),
+            ({'effectiveDateTime': '2026-02-01T08:00:00Z\n'}, 'INVALID_DATE'),
             ({'valueString': 'conflicting'}, 'CHOICE_CONFLICT'),
+            ({'_valueString': {'id': 'conflicting'}}, 'CHOICE_CONFLICT'),
             ({'dataAbsentReason': {'text': 'none'}}, 'CHOICE_CONFLICT'),
+            ({'component': [{'code': {'text': 'synthetic'}, 'valueQuantity': {}}]}, 'FHIR_EMPTY'),
             ({'specimen': {'reference': 'urn:uuid:' + PERSON}}, 'REFERENCE_TYPE'),
             ({'derivedFrom': [{'reference': 'https://example.invalid/obs'}]}, 'UNRESOLVED_REFERENCE'),
             ({'valueQuantity': {'value': 1, 'unit': 'mg/L'}}, 'SOURCE_TOKEN_MISMATCH'),
             ({'referenceRange': [{'low': {'value': 5}, 'high': {'value': 1}}]}, 'INVALID_RANGE'),
+            ({'referenceRange': [{'low': {'value': 1, 'code': 'g'}}]}, 'MISSING_UNIT_SYSTEM'),
         ]:
             with self.subTest(error=error):
                 b = copy.deepcopy(original)
@@ -65,6 +70,41 @@ class PortableValidationTests(unittest.TestCase):
                 self.file.write_text(render(b))
                 with self.assertRaisesRegex(Invalid, error):
                     self.check()
+
+    def test_numeric_json_evidence_binds_entire_value_and_integer(self):
+        evidence = read_json(self.evidence)
+        item = next(e for e in evidence['entries'] if e.get('locator', {}).get('column') == 'result')
+        bundle = read_json(self.file)
+        observation = bundle['entry'][1]['resource']
+        del observation['valueQuantity']
+        observation['valueInteger'] = 12
+        bundle['entry'][2]['resource']['content'][0]['attachment'].update(
+            contentType='application/json', url='../../sources/result.json')
+        self.file.write_text(render(bundle))
+        item['locator'] = {'kind': 'json-pointer', 'pointer': '/result'}
+        item['target']['pointers'] = ['/valueInteger']
+        for source, quote, error in [(123, '12', 'QUOTE_MISMATCH'), (123, '123', 'SOURCE_TOKEN_MISMATCH'),
+                                     ('<12', '<12', 'SOURCE_TOKEN_MISMATCH'), (12, '12', None)]:
+            with self.subTest(source=source, quote=quote):
+                data = render({'result': source}).encode()
+                (self.root / 'sources/result.json').write_bytes(data)
+                item.update(quote=quote, sourceSha256=sha256(data))
+                self.evidence.write_text(render(dict(evidence, entries=[item])))
+                if error:
+                    with self.assertRaisesRegex(Invalid, error):
+                        self.check()
+                else:
+                    self.assertIn('MANUAL_FIELD_REVIEW', self.check())
+
+    def test_explicit_source_person_must_match_selected_patient(self):
+        evidence = read_json(self.evidence)
+        item = next(e for e in evidence['entries'] if e['target']['pointers'] == ['/subject/reference'])
+        source = self.root / 'sources/source.csv'
+        source.write_text(source.read_text().replace(PERSON, '44444444-4444-4444-8444-444444444444'))
+        item.update(quote='44444444-4444-4444-8444-444444444444', sourceSha256=sha256(source.read_bytes()))
+        self.evidence.write_text(render(dict(evidence, entries=[item])))
+        with self.assertRaisesRegex(Invalid, 'PERSON_MISMATCH'):
+            self.check()
 
     def test_empty_or_unbound_evidence(self):
         evidence = read_json(self.evidence)
@@ -87,6 +127,34 @@ class PortableValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(Invalid, 'INVALID_BBOX'):
             self.check()
 
+    def test_pdf_quote_cannot_start_part_way_through_number(self):
+        evidence = read_json(self.evidence)
+        item = next(e for e in evidence['entries'] if e.get('locator', {}).get('column') == 'result')
+        item.update(extraction={'provenanceVersion': '1', 'status': 'unknown', 'reason': 'synthetic'})
+        bundle = read_json(self.file)
+        del bundle['entry'][1]['resource']['valueQuantity']['comparator']
+        item['target']['pointers'] = ['/valueQuantity']
+        item['quote'] = '0,050 mg/L'
+        source = b'%PDF-1.4\n%%EOF'
+        item['sourceSha256'] = sha256(source)
+        (self.root / 'sources/report.pdf').write_bytes(source)
+        bundle['entry'][2]['resource']['content'][0]['attachment'].update(
+            contentType='application/pdf', url='../../sources/report.pdf')
+        self.file.write_text(render(bundle))
+        for text in ('x 10,050 mg/L', 'x < 0,050 mg/L', 'x 0,050 mg/L'):
+            with self.subTest(text=text):
+                data = render(dict(sourceSha256=sha256(source),
+                                   pages=[dict(page=1, rotation=0, text=text)])).encode()
+                (self.draft / 'pages.json').write_bytes(data)
+                item['locator'] = dict(kind='pdf-page', page=1, extractionSha256=sha256(data),
+                                       pageRotationApplied=0, coordinateSpace='displayed-cropbox-top-left-normalized')
+                self.evidence.write_text(render(dict(evidence, entries=[item])))
+                if text == 'x 0,050 mg/L':
+                    self.assertIn('MANUAL_FIELD_REVIEW', self.check())
+                else:
+                    with self.assertRaisesRegex(Invalid, 'PDF_EVIDENCE_MISMATCH'):
+                        self.check()
+
     def test_manifest_matches_source_and_preserves_review(self):
         path = self.draft / 'import.json'
         data = dict(version=1, personId=PERSON, sourceUrl='../../sources/source.csv', mediaType='text/csv',
@@ -94,6 +162,9 @@ class PortableValidationTests(unittest.TestCase):
                     extraction='manual', pages=[], issues=[])
         path.write_text(render(data))
         self.assertNotIn('NO_IMPORT_MANIFEST', self.check())
+        path.write_text(render(dict(data, mediaType='application/pdf')))
+        with self.assertRaisesRegex(Invalid, 'SOURCE_MISMATCH'):
+            self.check()
         path.write_text(render(dict(data, sourceSha256='0' * 64)))
         with self.assertRaisesRegex(Invalid, 'SOURCE_MISMATCH'):
             self.check()

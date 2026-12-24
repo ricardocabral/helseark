@@ -22,7 +22,7 @@ from typing import Sequence
 from urllib.parse import urldefrag
 from uuid import uuid4
 
-from clinical_tokens import QUANTITY_RULES, has_local_clock, parse_quantity
+from clinical_tokens import QUANTITY_RULES, contains_quantity, has_local_clock, parse_quantity
 from jsonschema import Draft6Validator, Draft202012Validator
 from referencing import Registry, Resource
 from referencing.exceptions import NoSuchResource, Unresolvable
@@ -784,7 +784,10 @@ class _Checks:
                             text = page['text']
                     else:
                         raise ValueError
-                    if not isinstance(quote, str) or not quote or quote not in text:
+                    matched = isinstance(quote, str) and bool(quote) and quote in text
+                    if matched and entry.get('transformation', {}).get('rule') in QUANTITY_RULES:
+                        matched = contains_quantity(text, quote) if kind == 'pdf-page' else quote == text
+                    if not matched:
                         self.issue('EVIDENCE_QUOTE_MISMATCH', ref=ref)
                     else:
                         if has_local_clock(quote):
@@ -823,7 +826,9 @@ class _Checks:
                         self.issue('SOURCE_TOKEN_MISMATCH', f'{pointer}/{field}', ref)
             for suffix, value in _walk(target):
                 leaf = pointer + suffix
-                if leaf.endswith(('/value', '/valueInteger')) and not token.matches_value(value):
+                if leaf.endswith('/valueInteger') and (token.unit or token.comparator):
+                    self.issue('SOURCE_TOKEN_MISMATCH', leaf, ref)
+                elif leaf.endswith(('/value', '/valueInteger')) and not token.matches_value(value):
                     self.issue('SOURCE_TOKEN_MISMATCH', leaf, ref)
                 elif leaf.endswith('/comparator') and value != token.comparator:
                     self.issue('SOURCE_TOKEN_MISMATCH', leaf, ref)

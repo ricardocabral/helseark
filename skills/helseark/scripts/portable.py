@@ -180,12 +180,17 @@ def load_record(directory: Path, person: str) -> Record:
         kind = resource.get('resourceType')
         require(isinstance(kind, str) and kind not in ('Bundle', 'Parameters')
                 and 'contained' not in resource, 'UNSUPPORTED_RESOURCE')
-        if kind not in ('Patient', 'Provenance', 'Organization', 'Practitioner', 'Device', 'Questionnaire'):
+        if ('patient' in resource or 'subject' in resource or
+                kind not in ('Patient', 'Provenance', 'Organization', 'Practitioner', 'Device', 'Questionnaire')):
             who = resource.get('subject', resource.get('patient'))
             require(isinstance(who, dict) and who.get('reference') == subject, 'PERSON_MISMATCH')
         for _, item in walk(resource):
             if isinstance(item, dict) and isinstance(item.get('reference'), str):
                 require(item['reference'] in resources, 'UNRESOLVED_REFERENCE')
+                if 'type' in item:
+                    target = resources[item['reference']].get('resourceType')
+                    require(item['type'] in (target, f'http://hl7.org/fhir/StructureDefinition/{target}'),
+                            'REFERENCE_TYPE')
     def optional(name: str) -> dict | None:
         path = safe(directory / (name + '.json'))
         if not path.exists():

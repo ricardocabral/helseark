@@ -32,8 +32,9 @@ _INCOMPLETE_EXPONENT = re.compile(r'[eE](?=\d|\W|$)')
 _SOURCE_CLOCK = re.compile(
     r'(?<!\w)(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}/[0-9]{1,2}/[0-9]{4})'
     rf'(?:[Tt]|{_HSPACE}+(?:(?:às|[-–]){_HSPACE}+)?)'
-    r'(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9](?:[.,][0-9]+)?)?(?![0-9:])'
-    rf'(?P<offset>{_HSPACE}*(?:[Zz](?!\w)|[+−-](?:[01][0-9]|2[0-3]):?[0-5][0-9](?![\w:])))?'
+    r'(?:[01]?[0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9](?:[.,][0-9]+)?)?(?![0-9:])'
+    rf'(?P<offset>{_HSPACE}*(?:Z(?!\w)|[+−-](?:(?:0[0-9]|1[0-3]):?[0-5][0-9]|14:?00)(?![\w:])))?',
+    re.IGNORECASE,
 )
 
 
@@ -74,7 +75,7 @@ def parse_quantity(quote: str, rule: str | None = None) -> QuantityToken | None:
     tail = quote[match.end():]
     unit = tail.strip()
     if unit and (not _UNIT_START.match(unit) or _EXTRA_NUMBER.search(_UNIT_DENOMINATOR.sub('', unit))
-                 or _INCOMPLETE_EXPONENT.match(tail) or '\n' in tail or '\r' in tail):
+                 or _INCOMPLETE_EXPONENT.match(unit) or '\n' in tail or '\r' in tail):
         return None
     if rule == 'decimal-comma-grouped-v1':
         mantissa = mantissa.replace('.', '')
@@ -89,6 +90,24 @@ def parse_quantity(quote: str, rule: str | None = None) -> QuantityToken | None:
         return None
     comparator = match['comparator']
     return QuantityToken(Decimal(f'{mantissa}e{exponent}'), _COMPARATORS.get(comparator, comparator), unit)
+
+
+def contains_quantity(text: str, quote: str) -> bool:
+    """Find a whole numeric quote in page text without losing a sign or comparator."""
+    if not quote:
+        return False
+    start = text.find(quote)
+    while start != -1:
+        end = start + len(quote)
+        left = start
+        while left and text[left - 1] in ' \t\u00a0\u202f':
+            left -= 1
+        if (not (left and text[left - 1] in '<>≤≥=+−-')
+                and not (start and (text[start - 1].isalnum() or text[start - 1] in '.,/^'))
+                and not (end < len(text) and (text[end].isalnum() or text[end] in '.,/%^'))):
+            return True
+        start = text.find(quote, end)
+    return False
 
 
 def has_local_clock(quote: str) -> bool:

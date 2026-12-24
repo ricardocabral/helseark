@@ -11,7 +11,7 @@ from pathlib import Path
 
 from jsonschema import Draft6Validator
 
-from clinical_tokens import has_local_clock, parse_quantity
+from clinical_tokens import QUANTITY_RULES, contains_quantity, has_local_clock, parse_quantity
 from portable import (MAX_SOURCE, ROOT, Invalid, Record, at, decode, load_record,
                       read_bytes, read_json, render, require, safe, sha256, source_path, walk)
 
@@ -31,12 +31,17 @@ def check_resource(resource: dict, record: Record) -> None:
     kind = resource['resourceType']
     require(validator(kind).is_valid(resource), 'FHIR_SCHEMA')
     if kind in ('Observation', 'DiagnosticReport', 'DocumentReference', 'MedicationStatement',
-                'Immunization', 'QuestionnaireResponse', 'FamilyMemberHistory', 'RiskAssessment'):
+                'Immunization', 'QuestionnaireResponse', 'FamilyMemberHistory', 'RiskAssessment',
+                'Procedure', 'Encounter', 'MedicationRequest', 'Questionnaire'):
         require(resource.get('status'), 'STATUS_REQUIRED')
     for pointer, obj in walk(resource):
         key = pointer.rsplit('/', 1)[-1]
+        if isinstance(obj, (list, dict)):
+            require(obj, 'FHIR_EMPTY')
         if isinstance(obj, str) and (key.endswith(('Date', 'DateTime', 'Instant'))
-                                     or key in ('start', 'end', 'issued', 'date', 'recorded', 'authored')):
+                                     or key in ('start', 'end', 'issued', 'date', 'recorded', 'authored',
+                                                'authoredOn', 'creation', 'lastUpdated')):
+            require(obj == obj.strip(), 'INVALID_DATE')
             parts = obj.split('T', 1)[0].split('-')
             try:
                 date(*(int(x) for x in parts + ['1'] * (3 - len(parts))))
@@ -44,9 +49,11 @@ def check_resource(resource: dict, record: Record) -> None:
                 raise Invalid('INVALID_DATE') from None
         if not isinstance(obj, dict):
             continue
+        # A primitive and its _extension occupy the same FHIR choice.
+        keys = {k.removeprefix('_') for k in obj}
         for stem in ('value', 'effective', 'collected', 'fastingStatus', 'occurrence', 'deceased',
-                     'medication', 'performed', 'onset', 'abatement', 'multipleBirth'):
-            fields = [k for k in obj if k.startswith(stem) and k[len(stem):][:1].isupper()]
+                     'medication', 'performed', 'onset', 'abatement', 'multipleBirth', 'reported'):
+            fields = [k for k in keys if k.startswith(stem) and k[len(stem):][:1].isupper()]
             if stem == 'value' and 'dataAbsentReason' in obj:
                 fields.append('dataAbsentReason')
             require(len(fields) <= 1, 'CHOICE_CONFLICT')
@@ -61,7 +68,7 @@ def check_resource(resource: dict, record: Record) -> None:
                     'EMPTY_RANGE')
         if 'denominator' in obj:
             require(obj['denominator'].get('value') != 0, 'ZERO_DENOMINATOR')
-        if key.endswith('Quantity'):
+        if key.endswith('Quantity') or key in ('low', 'high', 'numerator', 'denominator'):
             require('code' not in obj or 'system' in obj, 'MISSING_UNIT_SYSTEM')
             require('comparator' not in obj or 'value' in obj, 'MISSING_BOUND')
     for field, expected in (('result', 'Observation'), ('specimen', 'Specimen')):
@@ -76,6 +83,10 @@ def check_resource(resource: dict, record: Record) -> None:
 def sources(record: Record, warnings: set) -> dict:
     """Index attachments by resource and digest, never by a supplied external path."""
     found = {}
+    m = record.manifest
+    if m:
+        primary = source_path(record.directory, m['sourceUrl'])
+        media = m['mediaType'].split(';')[0].strip().lower()
     for resource in record.resources.values():
         if resource['resourceType'] != 'DocumentReference':
             continue
@@ -84,11 +95,13 @@ def sources(record: Record, warnings: set) -> dict:
             require('data' not in attachment and 'url' in attachment, 'SOURCE_PATH')
             path = source_path(record.directory, attachment['url'])
             digest = sha256(read_bytes(path, MAX_SOURCE))
+            if m and path == primary:
+                require(attachment.get('contentType', media).split(';')[0].strip().lower() == media,
+                        'SOURCE_MISMATCH')
             found['DocumentReference/' + resource['id'], digest] = path
     require(found, 'MISSING_SOURCE')
-    m = record.manifest
     if m:
-        require(any(d == m['sourceSha256'] and p == source_path(record.directory, m['sourceUrl'])
+        require(any(d == m['sourceSha256'] and p == primary
                     for (_, d), p in found.items()), 'SOURCE_MISMATCH')
         for i, page in enumerate(m['pages'], 1):
             require(page['page'] == i, 'PAGE_SEQUENCE')
@@ -98,7 +111,7 @@ def sources(record: Record, warnings: set) -> dict:
                     require(page.get('reason'), 'COVERAGE_REASON_REQUIRED')
             if page['quality'] != 'text':
                 warnings.add('PAGE_QUALITY_REVIEW')
-        if m['mediaType'] == 'application/pdf':
+        if media == 'application/pdf':
             require(m['pages'], 'MISSING_PAGES')
         if m['issues']:
             warnings.add('IMPORT_ISSUES')
@@ -110,18 +123,21 @@ def sources(record: Record, warnings: set) -> dict:
 def check_locator(item: dict, path: Path, record: Record, warnings: set, cache: dict) -> None:
     loc, quote = item['locator'], item['quote']
     kind = loc['kind']
+    numeric = item.get('transformation', {}).get('rule') in QUANTITY_RULES
     if kind == 'csv-cell':
         key = (path, loc['delimiter'])
         if key not in cache:
             reader = csv.DictReader(io.StringIO(read_bytes(path).decode('utf-8-sig')), delimiter=loc['delimiter'])
             require(reader.fieldnames and len(set(reader.fieldnames)) == len(reader.fieldnames), 'CSV_COLUMNS')
             cache[key] = list(reader)
-        require(cache[key][loc['row'] - 1][loc['column']] == quote, 'QUOTE_MISMATCH')
+        require(loc['row'] <= len(cache[key]) and cache[key][loc['row'] - 1].get(loc['column']) == quote,
+                'QUOTE_MISMATCH')
     elif kind == 'json-pointer':
         if path not in cache:
             cache[path] = decode(read_bytes(path))
         value = at(cache[path], loc['pointer']) if loc['pointer'] else cache[path]
-        require(quote in (value if isinstance(value, str) else render(value)), 'QUOTE_MISMATCH')
+        text = value if isinstance(value, str) else render(value)
+        require(quote == text if numeric else quote in text, 'QUOTE_MISMATCH')
     elif kind == 'pdf-page':
         box = loc.get('bbox')
         require(box is None or (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1), 'INVALID_BBOX')
@@ -135,10 +151,14 @@ def check_locator(item: dict, path: Path, record: Record, warnings: set, cache: 
             data = read_bytes(pages)
             cache[pages] = (sha256(data), decode(data))
         digest, artifact = cache[pages]
+        require(isinstance(artifact, dict) and isinstance(artifact.get('pages'), list)
+                and loc['page'] <= len(artifact['pages']), 'PDF_EVIDENCE_MISMATCH')
         page = artifact['pages'][loc['page'] - 1]
-        require(digest == loc['extractionSha256'] and artifact['sourceSha256'] == item['sourceSha256']
-                and page['page'] == loc['page'] and page['rotation'] == loc['pageRotationApplied']
-                and quote in page['text'], 'PDF_EVIDENCE_MISMATCH')
+        require(digest == loc['extractionSha256'] and artifact.get('sourceSha256') == item['sourceSha256']
+                and isinstance(page, dict) and page.get('page') == loc['page']
+                and page.get('rotation') == loc['pageRotationApplied'] and isinstance(page.get('text'), str)
+                and (contains_quantity(page['text'], quote) if numeric else quote in page['text']),
+                'PDF_EVIDENCE_MISMATCH')
     else:
         require(loc['start'] < loc['end'], 'INVALID_SPAN')
         warnings.add('TEXT_QUOTE_UNCHECKED')
@@ -165,9 +185,11 @@ def check_evidence(record: Record, files: dict, warnings: set) -> None:
                 warnings.add('DATE_TIMEZONE_UNKNOWN')
         rule = item.get('transformation', {}).get('rule', '')
         token = None
-        if rule in ('decimal-comma-v1', 'decimal-comma-grouped-v1', 'decimal-point-v1'):
+        if rule in QUANTITY_RULES:
             token = parse_quantity(item['quote'], rule)
             require(token, 'SOURCE_TOKEN_MISMATCH')
+        elif rule == 'explicit-subject-v1':
+            require(item['quote'] == record.person, 'PERSON_MISMATCH')
         elif rule:
             warnings.add('TRANSFORMATION_REVIEW')
         for pointer in target['pointers']:
@@ -180,6 +202,9 @@ def check_evidence(record: Record, files: dict, warnings: set) -> None:
                             re.fullmatch(r'/status|/content/\d+/attachment/(url|contentType|title)', field)),
                             'GENERATED_CLINICAL_EVIDENCE')
                 covered.add((ref, field))
+                if token and field.endswith('/valueInteger'):
+                    require(token.matches_value(value) and not token.unit and not token.comparator,
+                            'SOURCE_TOKEN_MISMATCH')
                 if token and field.endswith('/value'):
                     require(token.matches_value(value), 'SOURCE_TOKEN_MISMATCH')
                     parent = at(resources[ref], field[:-6])

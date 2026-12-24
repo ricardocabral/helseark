@@ -55,7 +55,10 @@ context. A missing machine binding requires manual field review.
 For a declared transformation, use `decimal-comma-v1` for ungrouped decimal
 commas, `decimal-point-v1` for decimal points and `decimal-comma-grouped-v1`
 only for explicitly supported dot thousands groups with decimal comma.
+Quote the complete CSV cell or JSON value for these rules. A FHIR integer
+cannot retain a printed comparator or unit. Use a Quantity for those results.
 Record why the notation is known. Keep ambiguous numbers unresolved.
+Use `explicit-subject-v1` only when the source quotes the selected UUID itself.
 Preserve local clock text without an offset in the evidence. Use only supported
 date precision after review. Never invent a zone or substitute a print date
 for a measurement date.
