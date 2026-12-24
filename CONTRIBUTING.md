@@ -12,9 +12,8 @@ large changes, open an issue to align on scope and design. Keep changes focused.
 
 ## Choose the right scope
 
-Helseark's core consists of the [agent skill](skills/helseark/SKILL.md), shared
-instructions, three task references, FHIR R4 schemas, invented examples and
-[optional portable scripts](docs/portable-files.md).
+Keep all core assets inside the [skill](skills/helseark/SKILL.md), including
+the [portable scripts](skills/helseark/references/portable-files.md).
 Preserve precision, explicit person identity, source evidence, human
 review and accepted history. See [SCOPE.md](SCOPE.md) for deferred work. Existing
 Python/CLI and legacy agent-kit work remains optional and preserved; their setup
@@ -32,42 +31,26 @@ removed. Use invented fixtures and keep real archives outside the checkout.
 
 Instructions, templates and the invented example can be read and improved without
 installing Helseark or creating a vault. Compare changes against the
-[source and review checklist](examples/README.md). Preserve the
+[source and review checklist](skills/helseark/examples/README.md). Preserve the
 explicit person, exact numeric scale, citations and mandatory human review.
 
-For automated checks, use Python 3.12 and uv (CI pins uv 0.11.2). Install only the
-existing schema-validation dependencies from the repository root:
+For the checks below, use Python 3.12 and uv. Install Poppler to include PDF
+tests (`pdfinfo`, `pdftotext` and `pdfimages`). From the repository root run
 
 ```sh
 uv sync --locked --no-install-project --no-default-groups
 uv run --no-sync python -m unittest discover -s tests -p test_examples.py -v
-uv run --no-sync python - <<'PY'
-from pathlib import Path
-import subprocess
-import sys
-
-page = Path('docs/schemas.md').read_text()
-command = page.split("python3 - <<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
-subprocess.run([sys.executable, '-c', command], check=True)
-PY
-git diff --check
-```
-
-For portable files and terminology, also run the focused checks below.
-Install Poppler locally to include PDF tests. They require `pdfinfo`,
-`pdftotext` and `pdfimages` on PATH.
-
-```sh
 uv run --no-sync python -m unittest discover -s tests -p 'test_portable*.py' -v
 uv run --no-sync python -m unittest discover -s tests -p 'test_terminology*.py' -v
+git diff --check
 ```
 
 These tests use synthetic catalogs and the shipped bilingual subset, not an
 authenticated full LOINC download. Normal search and checking must work offline.
 Acquisition tests use synthetic HTTPS responses and require no account. Catalog
 acquisition/update is a separate explicit operation; see
-[terminology setup and terms](docs/terminology.md) and the
-[vocabulary contribution and release guide](vocabulary/README.md#contributions-and-releases).
+[terminology setup and terms](skills/helseark/references/terminology.md) and the
+[vocabulary contribution and release guide](skills/helseark/vocabulary/README.md#contributions-and-releases).
 
 The “Schemas and examples” workflow runs these checks on every pull request.
 They protect this invented example, not arbitrary clinical truth or human approval.
