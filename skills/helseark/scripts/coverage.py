@@ -4,7 +4,7 @@ import csv
 from pathlib import Path
 
 from history import current
-from portable import Invalid, Record, at, load_record, render, walk
+from portable import Invalid, Record, at, load_record, render, require, safe, walk
 from validate import validate
 
 
@@ -41,8 +41,12 @@ def main() -> int:
     parser.add_argument('--person', required=True)
     args = parser.parse_args()
     try:
-        items = (current(args.directory, args.person) if args.directory.name == 'records'
-                 else [load_record(args.directory, args.person)])
+        directory = safe(args.directory)
+        if directory.name == 'records':
+            items = current(directory, args.person)
+        else:
+            require(directory.parent.name == 'drafts', 'DRAFT_OR_RECORDS_REQUIRED')
+            items = [load_record(directory, args.person)]
         print(render({'reports': [coverage(r) for r in items], 'humanReviewRequired': True}))
     except (OSError, ValueError, ArithmeticError, LookupError, TypeError, AttributeError, csv.Error, RecursionError) as exc:
         print(render({'error': str(exc) if isinstance(exc, Invalid) else 'INVALID_INPUT'}))

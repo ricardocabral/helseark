@@ -64,7 +64,12 @@ date precision after review. Never invent a zone or substitute a print date
 for a measurement date.
 
 The optional [import manifest](../schemas/portable/import.schema.json) identifies
-the retained primary source and records every PDF page in order. Mark each
+the retained primary source. For supporting files, list each additional
+`sourceUrl` and `sourceSha256` pair in `additionalSources`, as in the
+[checkup inventory](../examples/checkup/drafts/combined/import.json). Include
+all linked local attachments in a DocumentReference, including Media images.
+The page list covers only the primary PDF. Use a separate import for each
+PDF requiring page tracking. List every page in order and mark each
 as structured, partial, omitted, unreadable or nonclinical, with reasons for
 everything outside structured coverage. Pending means work is still open.
 Page quality and coverage are separate. PDF evidence can reference a retained
@@ -94,7 +99,8 @@ without emitting text. Image presence includes logos. Vector drawings can look
 empty to these tools. Inspect every original visually. A mixed, empty, unknown,
 image-only or corrupt page requires attention. For unreadable pages request a
 separately retained export or labeled transcription. No OCR runs automatically.
-A parser error stops PDF intake. No result is inferred from missing text.
+Any diagnostic on Poppler's error stream stops PDF intake, even if the
+command exited successfully. No result is inferred from missing text.
 
 Import needs the confirmed profile. It copies identical source bytes once
 under their digest and extension and creates a **draft scaffold** containing
@@ -121,7 +127,9 @@ directory instead of a draft checks all current imports.
 The overlap check compares a selected draft against current accepted imports.
 It reports identical source digests and possible repeated or conflicting
 measurements by label or code, original calendar date or period, and literal
-unit. `--compare-pdf` also reads the selected PDFs locally to count overlapping
+unit. The `sameValueFields` flag compares result fields including decimal scale.
+Panels with no result of their own contribute only their components.
+`--compare-pdf` also reads the selected PDFs locally to count overlapping
 printed Brazilian digital signature identifiers. It does not verify signatures.
 Reports may repeat historical results. Compare collection time, sample,
 method, context, stage and report version even if values match. Distinguish
@@ -147,7 +155,8 @@ python3 "$S/history.py" "$PRIVATE/records" --person "$PERSON"
 
 The history reader checks all versions including superseded ones, rejects
 conflicting successors, cycles, missing predecessors and changed reviewed
-files. Only current versions participate in ordinary queries. For reproducible
-review, retain a machine-bound source via import.json or evidence.json.
+files. Only current versions participate in ordinary queries. Every retained
+source must have a digest in `import.json` or source evidence in
+`evidence.json`. The draft warning `UNBOUND_SOURCE` blocks history checks.
 Historical folders with handwritten acceptance notes remain readable manually.
 Do not upgrade them in place or invent metadata to satisfy this tool.

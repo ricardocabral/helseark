@@ -100,3 +100,20 @@ class HistoryTests(unittest.TestCase):
         self.assertFalse(result['candidates'][0]['sameSource'])
         self.assertFalse(result['candidates'][0]['possibleRepeatsOrConflicts'][0]['sameValueFields'])
         self.assertTrue(self.cli('coverage', self.draft)['reports'][0]['withoutMachineEvidence'])
+
+    def test_decimal_scale_change_is_visible_in_overlap_report(self):
+        self.accept_synthetic('old')
+        (self.draft / 'evidence.json').unlink()
+        file = self.draft / 'bundle.fhir.json'
+        file.write_text(file.read_text().replace('0.050', '0.05'))
+        result = self.cli('duplicates', self.draft, '--records', self.records)
+        match, = result['candidates'][0]['possibleRepeatsOrConflicts']
+        self.assertFalse(match['sameValueFields'])
+
+    def test_coverage_does_not_bypass_history_for_an_unreviewed_record(self):
+        target = self.records / 'unreviewed'
+        shutil.copytree(self.draft, target)
+        result = subprocess.run([sys.executable, str(SCRIPTS / 'coverage.py'), target,
+                                 '--person', PERSON], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(json.loads(result.stdout), {'error': 'DRAFT_OR_RECORDS_REQUIRED'})

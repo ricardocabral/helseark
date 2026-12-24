@@ -80,6 +80,28 @@
         "minLength": 1,
         "pattern": "\\S"
       }
+    },
+    "additionalSources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sourceUrl": {
+            "type": "string",
+            "pattern": "^\\.\\./\\.\\./sources/[^/]+$"
+          },
+          "sourceSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+          }
+        },
+        "required": [
+          "sourceUrl",
+          "sourceSha256"
+        ]
+      },
+      "uniqueItems": true
     }
   },
   "required": [

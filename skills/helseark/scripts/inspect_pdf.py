@@ -14,21 +14,27 @@ from portable import MAX_JSON, MAX_SOURCE, Invalid, read_bytes, render, require,
 def poppler(command: list[str], path: Path) -> str:
     """Bound each tool's runtime and retained output, excluding its diagnostics."""
     with subprocess.Popen(command + [str(path)] + (['-'] if command[0] == 'pdftotext' else []),
-                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           env={'PATH': os.environ['PATH'], 'LC_ALL': 'C'}) as child:
         output = bytearray()
         deadline = time.monotonic() + 30
         try:
             with selectors.DefaultSelector() as watcher:
                 watcher.register(child.stdout, selectors.EVENT_READ)
-                while True:
+                watcher.register(child.stderr, selectors.EVENT_READ)
+                while watcher.get_map():
                     remaining = deadline - time.monotonic()
-                    require(remaining > 0 and watcher.select(remaining), 'PDF_TIMEOUT')
-                    data = os.read(child.stdout.fileno(), 65536)
-                    if not data:
-                        break
-                    output.extend(data)
-                    require(len(output) <= MAX_JSON, 'PDF_OUTPUT_LIMIT')
+                    ready = watcher.select(remaining)
+                    require(remaining > 0 and ready, 'PDF_TIMEOUT')
+                    for key, _ in ready:
+                        data = os.read(key.fd, 65536)
+                        if not data:
+                            watcher.unregister(key.fd)
+                            continue
+                        # Poppler can omit a page's contents and still exit zero.
+                        require(key.fileobj is child.stdout, 'PDF_READ_FAILED')
+                        output.extend(data)
+                        require(len(output) <= MAX_JSON, 'PDF_OUTPUT_LIMIT')
             require(child.wait(timeout=max(0, deadline - time.monotonic())) == 0, 'PDF_READ_FAILED')
         finally:
             if child.poll() is None:

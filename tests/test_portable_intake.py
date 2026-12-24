@@ -41,6 +41,18 @@ class IntakeTests(unittest.TestCase):
             self.assertEqual(quality(text, images), expected)
 
     @unittest.skipUnless(POPPLER, 'Local Poppler tools required')
+    def test_parser_error_never_becomes_an_empty_page(self):
+        # Poppler can report a stream decoding error while exiting zero and
+        # emitting a page separator for the missing content.
+        source = self.root / 'invalid.pdf'
+        source.write_bytes((PDF / 'lab-text.pdf').read_bytes().replace(
+            b'/FlateDecode', b'/WrongDecode', 1))
+        status, summary = self.run_import(source)
+        self.assertEqual(status, 2)
+        self.assertEqual(summary, {'error': 'PDF_READ_FAILED'})
+        self.assertFalse((self.root / 'drafts').exists())
+
+    @unittest.skipUnless(POPPLER, 'Local Poppler tools required')
     def test_page_count_rotation_scan_and_import(self):
         self.assertEqual(inspect_pdf(PDF / 'lab-rotated.pdf')['pages'][0]['rotation'], 90)
         self.assertEqual(inspect_pdf(PDF / 'lab-scan.pdf')['pages'][0]['quality'], 'image')

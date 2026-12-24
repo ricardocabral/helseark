@@ -34,7 +34,7 @@ def history(records: Path, person: str) -> tuple[dict[str, Record], dict[str, st
         record = load_record(folder, person)
         warnings = validate(record)
         require('PAGE_PENDING' not in warnings, 'PENDING_COVERAGE')
-        require(record.manifest or record.evidence, 'UNBOUND_SOURCE')
+        require('UNBOUND_SOURCE' not in warnings, 'UNBOUND_SOURCE')
         reviewed[folder.name] = record
         if 'supersedes' in decision:
             old = decision['supersedes']

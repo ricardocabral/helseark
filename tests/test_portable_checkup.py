@@ -1,5 +1,7 @@
 """Check the invented multi-domain draft through the offline portable validator."""
+from copy import deepcopy
 from decimal import Decimal
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -8,7 +10,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'skills/helseark/scripts'))
-from portable import load_record, source_path
+from duplicates import compare
+from history import current, inventory
+from portable import Invalid, load_record, source_path
 from validate import validate
 
 
@@ -146,6 +150,50 @@ class PortableCheckupTests(unittest.TestCase):
                 for label, token, unit in expected:
                     self.assert_quantity(parts[label], token, unit)
         self.assertEqual(composition['method']['text'], 'bioelectrical impedance')
+
+    def test_history_requires_both_images_to_remain_bound(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / 'checkup'
+            shutil.copytree(EXAMPLE, root)
+            records = root / 'records'
+            target = records / 'combined'
+            shutil.copytree(root / 'drafts/combined', target)
+            decision = dict(version=1, record='combined', personId=PERSON, date='2026-05-01',
+                            reviewer='Synthetic reviewer', decision='approved', concerns=[],
+                            files=inventory(target))
+            (target / 'acceptance.json').write_text(json.dumps(decision))
+            self.assertEqual(len(current(records, PERSON)), 1)
+            for name in ('renal-still.png', 'unlabelled-frame.png'):
+                with self.subTest(name=name):
+                    image = root / 'sources' / name
+                    original = image.read_bytes()
+                    image.write_bytes(b'changed')
+                    with self.assertRaisesRegex(Invalid, 'SOURCE_MISMATCH'):
+                        current(records, PERSON)
+                    image.write_bytes(original)
+
+            manifest = target / 'import.json'
+            data = json.loads(manifest.read_bytes())
+            del data['additionalSources']
+            manifest.write_text(json.dumps(data))
+            decision['files'] = inventory(target)
+            (target / 'acceptance.json').write_text(json.dumps(decision))
+            with self.assertRaisesRegex(Invalid, 'UNBOUND_SOURCE'):
+                current(records, PERSON)
+
+    def test_overlap_checks_periods_and_only_actual_panel_results(self):
+        other = deepcopy(self.record)
+        albumin, = self.members('Observation', '24-hour urine albumin')
+        ref = 'urn:uuid:' + albumin['id']
+        other.resources[ref]['effectivePeriod'] = dict(reversed(albumin['effectivePeriod'].items()))
+        other.resources[ref]['valueQuantity'] = dict(reversed(albumin['valueQuantity'].items()))
+        report, = compare(self.record, [other])
+        matches = {m['draft']: m['sameValueFields'] for m in report['possibleRepeatsOrConflicts']}
+        self.assertTrue(matches[ref + '#'])
+        panel, = self.members('Observation', 'Baseline spirometry')
+        prefix = 'urn:uuid:' + panel['id'] + '#'
+        self.assertNotIn(prefix, matches)
+        self.assertTrue(matches[prefix + '/component/0'])
 
     def test_answers_history_and_recommendation_keep_their_attribution(self):
         answers, = self.members('QuestionnaireResponse')
