@@ -150,6 +150,37 @@ class PortableQueryTests(unittest.TestCase):
                                                    'kind': 'vocabulary-retrieval-only'}])
         self.assertEqual(self.query('--test', 'Linfócitos #', '--expand', '--code', 'shared')['results'], [])
 
+    def test_uncoded_differential_uses_markers_on_each_component(self):
+        folder = self.copy_draft()
+        path = folder / 'bundle.fhir.json'
+        bundle = read_json(path)
+        bundle['entry'][1]['resource']['component'] = [
+            {'code': {'text': 'Lymphocytes'}, 'valueQuantity': {'value': 25, 'unit': '%'}},
+            {'code': {'text': 'Lymphocytes'}, 'valueQuantity': {'value': 1500, 'unit': '/mm³'}},
+            {'code': {'text': 'Lymphocytes'}},
+            {'code': {'text': 'Lymphocytes (%)'}},
+            {'code': {'text': 'Lymphocytes #'}, 'valueQuantity': {'value': 10, 'unit': '%'}},
+            {'code': {'text': 'Lymphocytes (#)'}},
+            {'code': {'text': 'Lymphocytes'}, 'valueQuantity': {'value': 1, 'unit': 'mg/L'}},
+        ]
+        path.write_text(render(bundle), encoding='utf-8')
+        self.approve_fixture(folder)
+
+        for term, indices in [('Linfócitos %', [0, 3]), ('Linfócitos #', [1, 5]),
+                              ('Linfócitos', range(7))]:
+            with self.subTest(term=term):
+                row, = self.query('--test', term, '--expand')['results']
+                self.assertEqual(row['matches'], [
+                    {'pointer': f'/component/{index}/code', 'kind': 'vocabulary-retrieval-only'}
+                    for index in indices
+                ])
+        row, = self.query('--test', 'Lymphocytes #', '--expand')['results']
+        self.assertEqual(row['matches'], [
+            {'pointer': '/component/1/code', 'kind': 'vocabulary-retrieval-only'},
+            {'pointer': '/component/4/code', 'kind': 'text'},
+            {'pointer': '/component/5/code', 'kind': 'vocabulary-retrieval-only'},
+        ])
+
     def test_other_person_in_unmatched_record_blocks_the_entire_query(self):
         self.approve_fixture(self.copy_draft())
         folder = self.copy_draft('another-import')

@@ -5,6 +5,7 @@ import argparse
 from calendar import monthrange
 from collections import defaultdict
 import csv
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 import re
@@ -77,52 +78,67 @@ def matches_text(text: str, names: list[str]) -> bool:
     return any(text in normalized(name) for name in names)
 
 
-def expansion(test: str) -> tuple[dict, set[str], set[frozenset[str]], set[str]]:
+@dataclass
+class Expansion:
+    metadata: dict
+    codes: set[str]
+    terms: set[frozenset[str]]
+    counts: set[str]
+    explicit_absolute: bool
+
+
+def expansion(test: str) -> Expansion:
     """Load local discovery candidates without assigning record codes."""
     found = terminology.search(text=test, limit=100, include_terms=True)
     codes, aliases = set(), set()
+    names = set(found['terms'])
     for candidate in found['candidates']:
         codes.add(candidate['code'])
         aliases.update(alias['id'] for alias in candidate['alias_matches'])
+        # Fraction components such as Lymphocytes/Leukocytes may be printed
+        # as just Lymphocytes with the percentage in valueQuantity.
+        axis = candidate['axes']
+        if axis['system'] == 'Bld' and axis['property'] == 'NFr':
+            names.add(axis['component'].removesuffix('/Leukocytes'))
     metadata = {'purpose': 'retrieval-only', 'catalog': found['catalog'],
-                'codes': sorted(codes), 'terms': found['terms'], 'aliasIds': sorted(aliases),
+                'codes': sorted(codes), 'terms': sorted(names), 'aliasIds': sorted(aliases),
                 'truncated': found['truncated']}
     axes = [candidate['axes'] for candidate in found['candidates']]
     counts = {axis['property'] for axis in axes}
     if not counts <= {'NCnc', 'NFr'} or any(axis['system'] != 'Bld' for axis in axes):
         counts = set()
-    terms = {frozenset(terminology.tokens(name)) for name in found['terms']}
-    return metadata, codes, terms, counts
+    terms = {frozenset(terminology.tokens(name)) for name in names}
+    return Expansion(metadata, codes, terms, counts, explicit_absolute='#' in test)
 
 
 def matches_expansion(target: dict, codings: list[dict], names: list[str],
-                      codes: set[str], terms: set[frozenset[str]], counts: set[str]) -> bool:
+                      expanded: Expansion) -> bool:
     """A shared label cannot override a LOINC code, even after filtering."""
-    if not codes:
+    if not expanded.codes:
         return False
     concept = target['code']
     if any(c.get('system') == LOINC and c.get('code') for c in concept.get('coding', [])):
-        return any(c.get('system') == LOINC and c.get('code') in codes for c in codings)
+        return any(c.get('system') == LOINC and c.get('code') in expanded.codes for c in codings)
     labels = [frozenset(terminology.tokens(name)) for name in names if name]
-    if not counts:
-        return any(tokens in terms for tokens in labels)
+    if not expanded.counts:
+        return any(tokens in expanded.terms for tokens in labels)
     # Shared aliases such as “Neutrophils” can describe either quantity.
     # Inspect all labels and the unit on this component, never its panel.
     quantity = target.get('valueQuantity', {})
-    units = {quantity.get('unit'), quantity.get('code')}
+    units = {normalized(quantity[key]) for key in ('unit', 'code') if quantity.get(key)}
     markers = set().union(*labels)
-    fraction = '%' in units or bool(markers & {'%', 'percent', 'percentage', 'percentual'})
-    absolute = bool(markers & {'#', 'absolute', 'absoluto', 'absolutos'}) or any(
-        unit and unit.endswith(('/uL', '/µL', '/μL', '/L', '/mm3', '/mm³')) for unit in units)
-    if counts == {'NFr'} and (not fraction or absolute):
+    fraction = bool((units | markers) & {'%', 'percent', 'percentage', 'percentual', 'pct'})
+    absolute = bool(markers & {'#', 'absolute', 'absoluto', 'absolutos', 'abs'}) or any(
+        re.fullmatch(r'(?:10[*^]?[0-9]+|cells|celulas|#|k)?/(?:[uμ]?l|mm3)', unit) for unit in units)
+    if expanded.counts == {'NFr'} and (not fraction or absolute):
         return False
-    if counts == {'NCnc'} and fraction:
+    if expanded.counts == {'NCnc'} and (fraction or (expanded.explicit_absolute and not absolute)):
         return False
-    return any(tokens in terms or tokens - {'%', '#'} in terms for tokens in labels)
+    return any(tokens in expanded.terms or tokens - {'%', '#'} in expanded.terms for tokens in labels)
 
 
 def results(record: Record, args: argparse.Namespace, start: date, end: date,
-            codes: set[str], terms: set[frozenset[str]], counts: set[str]) -> list[dict]:
+            expanded: Expansion | None) -> list[dict]:
     parents, evidence = defaultdict(list), defaultdict(list)
     for reference, resource in record.resources.items():
         field = {'Observation': 'hasMember', 'DiagnosticReport': 'result'}.get(resource['resourceType'])
@@ -165,7 +181,7 @@ def results(record: Record, args: argparse.Namespace, start: date, end: date,
                 kind = 'coding' if args.code or args.system else 'all'
             elif matches_text(args.test, names):
                 kind = 'text'
-            elif matches_expansion(target, codings, names, codes, terms, counts):
+            elif expanded and matches_expansion(target, codings, names, expanded):
                 kind = 'vocabulary-retrieval-only'
             else:
                 continue
@@ -203,16 +219,17 @@ def main() -> int:
             if (value := getattr(args, name)) is not None:
                 require(bool(normalized(value)), 'EMPTY_FILTER')
                 setattr(args, name, normalized(value))
-        retrieval, codes, terms, counts = expansion(args.test) if args.expand else (None, set(), set(), set())
+        expanded = expansion(args.test) if args.expand else None
         rows, searched, sources = [], [], {}
         for record in current(args.records, args.person):
             searched.append(record.version)
-            if found := results(record, args, start, end, codes, terms, counts):
+            if found := results(record, args, start, end, expanded):
                 rows.extend(found)
                 sources[record.version] = [r for r in record.resources.values()
                                            if r['resourceType'] == 'DocumentReference']
         output = render({'version': 1, 'personId': args.person, 'searched': searched,
-                         'retrieval': retrieval, 'results': rows, 'sources': sources})
+                         'retrieval': expanded.metadata if expanded else None,
+                         'results': rows, 'sources': sources})
     except (OSError, ValueError, ArithmeticError, LookupError, TypeError, AttributeError, csv.Error, RecursionError) as exc:
         print(render({'error': str(exc) if isinstance(exc, Invalid) else 'INVALID_INPUT'}))
         return 2
