@@ -141,14 +141,44 @@ class IntakeTests(unittest.TestCase):
         code, result = self.run_import(source, root=checkout_tests)
         self.assertEqual((code, result), (2, {'error': 'PRIVATE_FOLDER_REQUIRED'}))
 
-    def test_installed_skill_accepts_sibling_private_folder(self):
+    def copy_skill(self):
         project = self.root / 'project'
         skill = project / 'skills/helseark'
-        private = project / 'private'
-        private.mkdir(parents=True)
-        (project / '.git').mkdir()
         shutil.copytree(SCRIPTS, skill / 'scripts', ignore=shutil.ignore_patterns('__pycache__'))
         shutil.copytree(SKILL / 'schemas/portable', skill / 'schemas/portable')
+        return skill
+
+    def test_checkout_without_experimental_runtime_rejects_intake(self):
+        skill = self.copy_skill()
+        project = skill.parent.parent
+        for filename in ('SCOPE.md', 'pyproject.toml'):
+            shutil.copyfile(SKILL.parent.parent / filename, project / filename)
+        private = project / 'private'
+        private.mkdir()
+        shutil.copyfile(self.root / 'profile.fhir.json', private / 'profile.fhir.json')
+        code, result = self.run_import(SKILL / 'examples/sources/source.csv',
+                                       scripts=skill / 'scripts', root=private)
+        self.assertEqual((code, result), (2, {'error': 'PRIVATE_FOLDER_REQUIRED'}))
+        self.assertFalse((private / 'sources').exists())
+
+    def test_installed_skill_rejects_alternate_case_on_case_insensitive_filesystems(self):
+        skill = self.copy_skill()
+        alias = skill.with_name('Helseark')
+        if not alias.exists():
+            self.skipTest('Case-sensitive filesystem')
+        shutil.copyfile(self.root / 'profile.fhir.json', skill / 'profile.fhir.json')
+        code, result = self.run_import(SKILL / 'examples/sources/source.csv',
+                                       scripts=skill / 'scripts', root=alias)
+        self.assertEqual((code, result), (2, {'error': 'PRIVATE_FOLDER_REQUIRED'}))
+        self.assertFalse((skill / 'sources').exists())
+
+    def test_installed_skill_accepts_sibling_private_folder(self):
+        skill = self.copy_skill()
+        project = skill.parent.parent
+        private = project / 'private'
+        private.mkdir()
+        (project / '.git').mkdir()
+        (project / 'pyproject.toml').touch()
         for root in (skill, private):
             shutil.copyfile(self.root / 'profile.fhir.json', root / 'profile.fhir.json')
         source = SKILL / 'examples/sources/source.csv'

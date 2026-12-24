@@ -33,13 +33,26 @@ def page_artifact(report: dict, texts: list[str]) -> bytes:
     return data
 
 
-def start(source: Path, root: Path, person: str, name: str, retain_pages: bool = False) -> dict:
+def private_folder(root: Path) -> Path:
+    """Reject destinations within the installed skill or its source checkout."""
     root = safe(root)
     checkout = SKILL_ROOT.parent.parent
-    # The experimental runtime distinguishes a source checkout from a skill installation.
-    protected = (checkout if checkout / 'skills/helseark' == SKILL_ROOT
-                 and (checkout / 'experimental/src/helseark').is_dir() else SKILL_ROOT)
-    require(not root.resolve().is_relative_to(protected), 'PRIVATE_FOLDER_REQUIRED')
+    # A source checkout can omit the optional runtime. Installed skills may
+    # live in another Git project whose private sibling folders are valid.
+    in_checkout = (SKILL_ROOT.parent.name.casefold() == 'skills'
+                   and SKILL_ROOT.name.casefold() == 'helseark'
+                   and (checkout / 'SCOPE.md').is_file()
+                   and (checkout / 'pyproject.toml').is_file())
+    protected = checkout if in_checkout else SKILL_ROOT
+    # Compare directory identity even on case-insensitive filesystems.
+    for folder in (root, *root.parents):
+        if folder.exists():
+            require(not folder.samefile(protected), 'PRIVATE_FOLDER_REQUIRED')
+    return root
+
+
+def start(source: Path, root: Path, person: str, name: str, retain_pages: bool = False) -> dict:
+    root = private_folder(root)
     patient = profile(root, person)
     require(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}', name), 'INVALID_NAME')
     draft = safe(root / 'drafts' / name)
