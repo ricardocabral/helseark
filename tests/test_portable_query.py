@@ -210,6 +210,21 @@ class PortableQueryTests(unittest.TestCase):
         self.assertEqual((timing['datePrecision'], timing['dateRelation']), ('timing', 'unknown'))
         self.assertEqual(self.query('--from', '2024-03', '--to', '2024')['results'], [timing])
 
+    def test_ordered_period_across_offsets_covers_both_written_dates(self):
+        folder = self.copy_draft()
+        path = folder / 'bundle.fhir.json'
+        bundle = read_json(path)
+        period = {'start': '2026-03-01T00:30:00+02:00', 'end': '2026-02-28T23:00:00Z'}
+        observation = dict(resourceType='Observation', id=PANEL, subject=SUBJECT, status='final',
+                           code={'text': 'Across offsets'}, effectivePeriod=period)
+        bundle['entry'].append({'fullUrl': 'urn:uuid:' + PANEL, 'resource': observation})
+        path.write_text(render(bundle))
+        self.approve_fixture(folder)
+        for day in ('2026-02-28', '2026-03-01'):
+            row, = self.query('--test', 'Across offsets', '--from', day, '--to', day)['results']
+            self.assertEqual(row['dateRelation'], 'overlap')
+            self.assertEqual(row['observation']['effectivePeriod'], period)
+
     def test_components_members_and_context_filters(self):
         folder = self.copy_draft()
         path = folder / 'bundle.fhir.json'

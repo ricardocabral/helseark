@@ -50,7 +50,9 @@ def effective(resource: dict, start: date, end: date) -> tuple[str, str] | None:
                 return 'period', 'unknown'
             first = bounds(lower.partition('T')[0])[0] if lower else date.min
             last = bounds(upper.partition('T')[0])[1] if upper else date.max
-            require(first <= last, 'INVALID_PERIOD')
+            # Validation orders instants. Offset changes can reverse the written dates.
+            if first > last:
+                first, last = last, first
             precision = 'period'
         else:
             return ('timing' if 'effectiveTiming' in resource else 'unknown'), 'unknown'

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-from datetime import date
 from pathlib import Path
 
 from portable import (Invalid, Record, load_record, profile, read_bytes, read_json,
@@ -29,7 +28,6 @@ def history(records: Path, person: str) -> tuple[dict[str, Record], dict[str, st
         decision = read_json(folder / 'acceptance.json')
         require(schema('acceptance').is_valid(decision), 'INVALID_ACCEPTANCE')
         require(decision['personId'] == person and decision['record'] == folder.name, 'ACCEPTANCE_MISMATCH')
-        date.fromisoformat(decision['date'])
         require(decision['files'] == inventory(folder), 'REVIEWED_BYTES_CHANGED')
         record = load_record(folder, person)
         warnings = validate(record)
@@ -39,7 +37,7 @@ def history(records: Path, person: str) -> tuple[dict[str, Record], dict[str, st
         reviewed[folder.name] = record
         if 'supersedes' in decision:
             old = decision['supersedes']
-            require(decision.get('reason') and old not in successor, 'CORRECTION_CONFLICT')
+            require(old not in successor, 'CORRECTION_CONFLICT')
             successor[old] = folder.name
     require(successor.keys() <= reviewed.keys(), 'MISSING_PREDECESSOR')
     # Each version has at most one predecessor and successor. Visit every

@@ -5,7 +5,7 @@ import argparse
 import csv
 import io
 import re
-from datetime import date
+from datetime import date, datetime
 from functools import cache
 from pathlib import Path
 
@@ -25,6 +25,47 @@ def fhir() -> dict:
 def validator(kind: str):
     require(kind in fhir()['discriminator']['mapping'], 'UNKNOWN_FHIR_RESOURCE')
     return Draft6Validator(dict(fhir(), **{'$ref': '#/definitions/' + kind}))
+
+
+def _ordered_period(start: str, end: str) -> bool:
+    """Compare only shared calendar precision unless both endpoints specify a zone."""
+    if 'T' not in start or 'T' not in end:
+        precision = min(len(start), len(end))
+        return start[:precision] <= end[:precision]
+
+    def instant(value: str) -> tuple[datetime, str, str]:
+        # Keep FHIR leap seconds and arbitrary fractional precision outside datetime.
+        zone = 'Z' if value.endswith('Z') else value[-6:]
+        try:
+            minute = datetime.fromisoformat(value[:16] + zone)
+        except ValueError:
+            raise Invalid('INVALID_DATE') from None
+        seconds, _, fraction = value[17:-len(zone)].partition('.')
+        return minute, seconds, fraction.rstrip('0')
+
+    return instant(start) <= instant(end)
+
+
+def _check_result_links(resource: dict, record: Record) -> None:
+    members = ('Observation', 'QuestionnaireResponse', 'MolecularSequence')
+    for field, expected in (
+        ('result', ('Observation',)), ('specimen', ('Specimen',)), ('hasMember', members),
+        ('derivedFrom', (*members, 'DocumentReference', 'ImagingStudy', 'Media')),
+        ('media', ('Media',)),
+    ):
+        refs = resource.get(field, [])
+        if isinstance(refs, dict):
+            refs = [refs]  # Observation.specimen is singular.
+        for item in refs:
+            ref = item['link'] if field == 'media' else item
+            if field == 'specimen' and 'reference' not in ref and ref.get('display'):
+                require(ref.get('type', 'Specimen') in (
+                    'Specimen', 'http://hl7.org/fhir/StructureDefinition/Specimen'), 'REFERENCE_TYPE')
+                continue
+            target = record.resources.get(ref.get('reference'))
+            require(target, 'UNRESOLVED_REFERENCE')
+            require(target is not resource, 'SELF_REFERENCE')
+            require(target['resourceType'] in expected, 'REFERENCE_TYPE')
 
 
 def check_resource(resource: dict, record: Record) -> None:
@@ -49,6 +90,8 @@ def check_resource(resource: dict, record: Record) -> None:
                 raise Invalid('INVALID_DATE') from None
         if not isinstance(obj, dict):
             continue
+        if isinstance(obj.get('start'), str) and isinstance(obj.get('end'), str):
+            require(_ordered_period(obj['start'].strip(), obj['end'].strip()), 'INVALID_PERIOD')
         # A primitive and its _extension occupy the same FHIR choice.
         keys = {k.removeprefix('_') for k in obj}
         for stem in ('value', 'effective', 'collected', 'fastingStatus', 'occurrence', 'deceased',
@@ -71,13 +114,8 @@ def check_resource(resource: dict, record: Record) -> None:
         if key.endswith('Quantity') or key in ('low', 'high', 'numerator', 'denominator'):
             require('code' not in obj or 'system' in obj, 'MISSING_UNIT_SYSTEM')
             require('comparator' not in obj or 'value' in obj, 'MISSING_BOUND')
-    for field, expected in (('result', 'Observation'), ('specimen', 'Specimen')):
-        if kind not in ('Observation', 'DiagnosticReport') or field not in resource:
-            continue
-        refs = resource[field] if isinstance(resource[field], list) else [resource[field]]
-        for ref in refs:
-            if 'reference' in ref:
-                require(record.resources[ref['reference']]['resourceType'] == expected, 'REFERENCE_TYPE')
+    if kind in ('Observation', 'DiagnosticReport'):
+        _check_result_links(resource, record)
 
 
 def sources(record: Record, warnings: set) -> dict:

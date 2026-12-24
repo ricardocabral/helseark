@@ -51,7 +51,9 @@ offline and leaves the archive unchanged.
   ignore accents and case.
 - `--from` and `--to` take inclusive calendar bounds in `YYYY`, `YYYY-MM` or
   `YYYY-MM-DD` form. A year or month covers the full interval. A timestamp
-  uses the written calendar date and retains its original offset. An open
+  uses the written calendar date and retains its original offset. If a change
+  of offset reverses the written dates of a valid period, the search window
+  covers both calendar dates and any days between them. An open
   period can overlap the window. Dates wholly outside the window are omitted.
   `dateRelation` distinguishes a date or period entirely inside the window
   (`contained`), partly inside (`overlap`) or unplaced (`unknown`). An

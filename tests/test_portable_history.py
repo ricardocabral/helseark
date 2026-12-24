@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / 'skills/helseark/scripts'
 sys.path.insert(0, str(SCRIPTS))
 from history import current
-from portable import Invalid
+from portable import Invalid, load_record, schema
 
 PERSON = '11111111-1111-4111-8111-111111111111'
 
@@ -66,6 +66,27 @@ class HistoryTests(unittest.TestCase):
         (a / 'review.md').write_text('later change')
         with self.assertRaisesRegex(Invalid, 'REVIEWED_BYTES_CHANGED'):
             current(self.records, PERSON)
+
+    def test_draft_cannot_carry_an_acceptance(self):
+        approved = self.accept_synthetic('first-import')
+        shutil.copy(approved / 'acceptance.json', self.draft)
+        with self.assertRaisesRegex(Invalid, 'DRAFT_ACCEPTANCE'):
+            load_record(self.draft, PERSON)
+
+    def test_decisions_match_the_acceptance_schema(self):
+        self.accept_synthetic('v1')
+        path = self.accept_synthetic('v2', 'v1') / 'acceptance.json'
+        original = json.loads(path.read_text())
+        self.assertTrue(schema('acceptance').is_valid(original))
+        missing_reason = original.copy()
+        del missing_reason['reason']
+        for decision in [missing_reason, dict(original, date='2026-02-01\n'), dict(original, date='2026-02-29'),
+                         dict(original, files={**original['files'], 'acceptance.json': '0' * 64})]:
+            with self.subTest(decision=decision):
+                path.write_text(json.dumps(decision))
+                self.assertFalse(schema('acceptance').is_valid(decision))
+                with self.assertRaisesRegex(Invalid, 'INVALID_ACCEPTANCE'):
+                    current(self.records, PERSON)
 
     def test_cycle_or_dangling_predecessor(self):
         self.accept_synthetic('v2', 'v1')

@@ -25,12 +25,14 @@
     },
     "date": {
       "type": "string",
-      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"
     },
     "files": {
       "type": "object",
       "propertyNames": {
         "type": "string",
+        "not": {"const": "acceptance.json"},
         "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(?![\\s\\S])"
       },
       "additionalProperties": {
@@ -60,6 +62,9 @@
       "minLength": 1,
       "pattern": "\\S"
     }
+  },
+  "dependentRequired": {
+    "supersedes": ["reason"]
   },
   "required": [
     "version",

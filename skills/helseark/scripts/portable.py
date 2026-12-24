@@ -122,9 +122,10 @@ def at(value, pointer: str):
 
 @cache
 def schema(name: str):
-    from jsonschema import Draft202012Validator
+    from jsonschema import Draft202012Validator, FormatChecker
     path = ('0.1.0' if name == 'evidence' else 'portable') + '/' + name + '.schema.json'
-    return Draft202012Validator(read_json(ROOT / 'schemas' / path))
+    checker = FormatChecker(formats=['date']) if name == 'acceptance' else None
+    return Draft202012Validator(read_json(ROOT / 'schemas' / path), format_checker=checker)
 
 
 def source_path(directory: Path, url: str) -> Path:
@@ -160,6 +161,8 @@ class Record:
 def load_record(directory: Path, person: str) -> Record:
     directory = safe(directory)
     require(directory.parent.name in ('drafts', 'records'), 'RECORD_LOCATION')
+    if directory.parent.name == 'drafts':
+        require(not safe(directory / 'acceptance.json').exists(), 'DRAFT_ACCEPTANCE')
     patient = profile(directory.parent.parent, person)
     bundle = read_json(directory / 'bundle.fhir.json')
     require(bundle.get('resourceType') == 'Bundle' and bundle.get('type') == 'collection'
@@ -180,17 +183,23 @@ def load_record(directory: Path, person: str) -> Record:
         kind = resource.get('resourceType')
         require(isinstance(kind, str) and kind not in ('Bundle', 'Parameters')
                 and 'contained' not in resource, 'UNSUPPORTED_RESOURCE')
-        if ('patient' in resource or 'subject' in resource or
-                kind not in ('Patient', 'Provenance', 'Organization', 'Practitioner', 'Device', 'Questionnaire')):
-            who = resource.get('subject', resource.get('patient'))
+        people = [resource[k] for k in ('subject', 'patient') if k in resource]
+        if kind not in ('Patient', 'Provenance', 'Organization', 'Practitioner', 'Device', 'Questionnaire'):
+            require(people, 'PERSON_MISMATCH')
+        context = resource.get('context')
+        if kind == 'DocumentReference' and isinstance(context, dict) and 'sourcePatientInfo' in context:
+            people.append(context['sourcePatientInfo'])
+        for who in people:
             require(isinstance(who, dict) and who.get('reference') == subject, 'PERSON_MISMATCH')
-        for _, item in walk(resource):
-            if isinstance(item, dict) and isinstance(item.get('reference'), str):
-                require(item['reference'] in resources, 'UNRESOLVED_REFERENCE')
-                if 'type' in item:
-                    target = resources[item['reference']].get('resourceType')
-                    require(item['type'] in (target, f'http://hl7.org/fhir/StructureDefinition/{target}'),
-                            'REFERENCE_TYPE')
+    # Include references outside entry resources, such as Bundle.signature.who.
+    for _, item in walk(bundle):
+        if isinstance(item, dict) and isinstance(item.get('reference'), str):
+            require(item['reference'] in resources, 'UNRESOLVED_REFERENCE')
+            if 'type' in item:
+                target = resources[item['reference']]['resourceType']
+                require(item['type'] in (target, f'http://hl7.org/fhir/StructureDefinition/{target}'),
+                        'REFERENCE_TYPE')
+
     def optional(name: str) -> dict | None:
         path = safe(directory / (name + '.json'))
         if not path.exists():

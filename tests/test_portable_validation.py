@@ -59,6 +59,11 @@ class PortableValidationTests(unittest.TestCase):
             ({'dataAbsentReason': {'text': 'none'}}, 'CHOICE_CONFLICT'),
             ({'component': [{'code': {'text': 'synthetic'}, 'valueQuantity': {}}]}, 'FHIR_EMPTY'),
             ({'specimen': {'reference': 'urn:uuid:' + PERSON}}, 'REFERENCE_TYPE'),
+            ({'specimen': {'display': 'Serum', 'type': 'Patient'}}, 'REFERENCE_TYPE'),
+            ({'hasMember': [{'reference': 'urn:uuid:' + PERSON}]}, 'REFERENCE_TYPE'),
+            ({'hasMember': [{'display': 'Missing result'}]}, 'UNRESOLVED_REFERENCE'),
+            ({'hasMember': [{'reference': 'urn:uuid:22222222-2222-4222-8222-222222222222'}]}, 'SELF_REFERENCE'),
+            ({'derivedFrom': [{'reference': 'urn:uuid:' + PERSON}]}, 'REFERENCE_TYPE'),
             ({'derivedFrom': [{'reference': 'https://example.invalid/obs'}]}, 'UNRESOLVED_REFERENCE'),
             ({'valueQuantity': {'value': 1, 'unit': 'mg/L'}}, 'SOURCE_TOKEN_MISMATCH'),
             ({'referenceRange': [{'low': {'value': 5}, 'high': {'value': 1}}]}, 'INVALID_RANGE'),
@@ -70,6 +75,72 @@ class PortableValidationTests(unittest.TestCase):
                 self.file.write_text(render(b))
                 with self.assertRaisesRegex(Invalid, error):
                     self.check()
+
+    def test_panel_can_reference_a_questionnaire_response(self):
+        bundle = read_json(self.file)
+        rid = '44444444-4444-4444-8444-444444444444'
+        response = dict(resourceType='QuestionnaireResponse', id=rid, status='completed',
+                        subject={'reference': 'urn:uuid:' + PERSON})
+        bundle['entry'].append(dict(fullUrl='urn:uuid:' + rid, resource=response))
+        bundle['entry'][1]['resource']['hasMember'] = [{'reference': 'urn:uuid:' + rid}]
+        self.file.write_text(render(bundle))
+        self.assertIn('MANUAL_FIELD_REVIEW', self.check())
+
+    def test_bundle_links_and_nested_patient_references(self):
+        bundle = read_json(self.file)
+        bundle['signature'] = dict(type=[{'code': 'test'}], when='2026-02-01T00:00:00Z',
+                                   who={'reference': 'urn:uuid:44444444-4444-4444-8444-444444444444'})
+        self.file.write_text(render(bundle))
+        with self.assertRaisesRegex(Invalid, 'UNRESOLVED_REFERENCE'):
+            self.check()
+        del bundle['signature']
+        document = bundle['entry'][2]['resource']
+        document['context'] = {'sourcePatientInfo': {'reference': bundle['entry'][1]['fullUrl']}}
+        self.file.write_text(render(bundle))
+        with self.assertRaisesRegex(Invalid, 'PERSON_MISMATCH'):
+            self.check()
+
+    def test_diagnostic_report_links_must_resolve_to_the_right_kind(self):
+        bundle = read_json(self.file)
+        rid = '44444444-4444-4444-8444-444444444444'
+        report = dict(resourceType='DiagnosticReport', id=rid, status='final', code={'text': 'Panel'},
+                      subject={'reference': 'urn:uuid:' + PERSON})
+        bundle['entry'].append(dict(fullUrl='urn:uuid:' + rid, resource=report))
+        report['result'] = [{'display': 'Missing observation'}]
+        self.file.write_text(render(bundle))
+        with self.assertRaisesRegex(Invalid, 'UNRESOLVED_REFERENCE'):
+            self.check()
+        report['result'] = [{'reference': bundle['entry'][1]['fullUrl']}]
+        report['media'] = [{'link': {'reference': bundle['entry'][2]['fullUrl']}}]
+        self.file.write_text(render(bundle))
+        with self.assertRaisesRegex(Invalid, 'REFERENCE_TYPE'):
+            self.check()
+
+    def test_period_order_respects_precision_and_offsets(self):
+        bundle = read_json(self.file)
+        observation = bundle['entry'][1]['resource']
+        del observation['effectiveDateTime']
+        self.evidence.unlink()
+        for start, end, valid in [
+            ('2026-02-28', '2026-02', True),
+            ('2026-03-01', '2026-02', False),
+            ('2026-02', '2025', False),
+            ('2026-02-28T10:00:00-03:00', '2026-02-28T12:00:00Z', False),
+            ('2026-02-28T10:00:00.0000001Z', '2026-02-28T10:00:00Z', False),
+            ('2026-02-28T10:00:00.1Z', '2026-02-28T07:00:00.10-03:00', True),
+        ]:
+            with self.subTest(start=start, end=end):
+                observation['effectivePeriod'] = dict(start=start, end=end)
+                self.file.write_text(render(bundle))
+                if valid:
+                    self.assertIn('MANUAL_CITATIONS_ONLY', self.check())
+                else:
+                    with self.assertRaisesRegex(Invalid, 'INVALID_PERIOD'):
+                        self.check()
+        observation['effectivePeriod'] = dict(start='2026-02-30T12:00:00Z', end='2026-03-02T12:00:00Z')
+        self.file.write_text(render(bundle))
+        with self.assertRaisesRegex(Invalid, 'INVALID_DATE'):
+            self.check()
 
     def test_numeric_json_evidence_binds_entire_value_and_integer(self):
         evidence = read_json(self.evidence)
