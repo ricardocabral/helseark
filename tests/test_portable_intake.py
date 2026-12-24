@@ -98,9 +98,40 @@ class IntakeTests(unittest.TestCase):
                                                             entries=[item])))
         record = load_record(draft, PERSON)
         self.assertNotIn('PDF_QUOTE_UNCHECKED', validate(record))
+        record.evidence['entries'][0]['extraction']['version'] = 'wrong'
+        with self.assertRaisesRegex(Invalid, 'PDF_PROVENANCE_MISMATCH'):
+            validate(record)
+        record = load_record(draft, PERSON)
         path.write_bytes(path.read_bytes() + b' ')
         with self.assertRaisesRegex(Invalid, 'PDF_EVIDENCE_MISMATCH'):
             validate(record)
+
+        path.unlink()
+        with self.assertRaisesRegex(Invalid, 'MISSING_PDF_EVIDENCE'):
+            validate(record)
+        # Earlier manual imports may cite an external extraction.
+        del record.manifest['extractionSha256']
+        self.assertIn('PDF_QUOTE_UNCHECKED', validate(record))
+
+    @unittest.skipUnless(POPPLER, 'Local Poppler tools required')
+    def test_retained_pages_protect_manual_citations_before_review(self):
+        rc, summary = self.run_import(PDF / 'lab-text.pdf', flags=['--retain-pages'])
+        self.assertEqual(rc, 0, summary)
+        draft = self.root / 'drafts/sample'
+        manifest = draft / 'import.json'
+        path = draft / 'pages.json'
+        original = path.read_bytes()
+        self.assertIn('MANUAL_CITATIONS_ONLY', validate(load_record(draft, PERSON)))
+        path.write_bytes(original + b' ')
+        with self.assertRaisesRegex(Invalid, 'PDF_EVIDENCE_MISMATCH'):
+            validate(load_record(draft, PERSON))
+        path.write_bytes(original)
+        data = read_json(manifest)
+        self.assertEqual(data['extractionSha256'], sha256(original))
+        data['pages'].pop()
+        manifest.write_text(json.dumps(data))
+        with self.assertRaisesRegex(Invalid, 'PDF_EVIDENCE_MISMATCH'):
+            validate(load_record(draft, PERSON))
 
     def test_scaffold_cannot_enter_current_history(self):
         source = ROOT / 'examples/sources/source.csv'

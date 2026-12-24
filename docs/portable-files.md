@@ -75,8 +75,10 @@ everything outside structured coverage. Pending means work is still open.
 Page quality and coverage are separate. PDF evidence can reference a retained
 `pages.json` extraction by digest, page and rotation. An optional normalized
 box locates the quoted text on the displayed page. Neither a box nor a text
-match proves visual attribution. Without that artifact, review PDF quotes
-manually. CSV cell and original JSON pointer evidence use the retained source.
+match proves visual attribution. If no extraction was retained, cite the
+original PDF in `evidence.md` and check it manually. An external extraction
+cited without local page text produces `PDF_QUOTE_UNCHECKED`. CSV cell and
+original JSON pointer evidence use the retained source.
 
 All portable version 1 sidecars are local operating metadata. FHIR remains the
 only editable clinical representation. Existing archive schemas, historical
@@ -105,9 +107,14 @@ command exited successfully. No result is inferred from missing text.
 With authorization to retain extracted text locally, add `--retain-pages`
 to the PDF import command. This creates a private `pages.json` containing
 the source digest, extraction provenance, page numbers, rotations and
-raw text. It may contain sensitive data and corrupt characters. Review the
-displayed original before citing any passage. For `pdf-page` evidence use
-the printed `extractionSha256` (the digest of the exact file), copy the
+raw text. It may contain sensitive data and corrupt characters. The importer
+records the exact file digest as `extractionSha256` in `import.json`. With
+this field present, validation rejects missing or changed page evidence and
+checks the source digest and page count even for handwritten citations.
+Earlier manifests without this field remain supported.
+
+Review the displayed original before citing any passage. For `pdf-page`
+evidence use the printed `extractionSha256`, copy the
 artifact's `extraction` object, and set `page` and `pageRotationApplied`
 from the corresponding entry. Use coordinate space
 `displayed-cropbox-top-left-normalized`. Keep the artifact with the reviewed
@@ -118,11 +125,10 @@ under their digest and extension and creates a **draft scaffold** containing
 the Patient and DocumentReference. The agent supplies the extraction, citations,
 coverage and review notes. Replace both placeholder notes, including their
 headings. The history check rejects pending pages and scaffold notes.
-New drafts never
-overwrite existing files. A failed write may leave a retained source or an
-incomplete draft. Inspect those files and use a fresh name to retry. Run
-`validate.py` only after completing the draft. Keep the originals and review any
-overlap even when filenames or hashes differ.
+New drafts never overwrite existing files. A failed write may leave a retained
+source or an incomplete draft. Inspect those files and use a fresh name to
+retry. Run `validate.py` only after completing the draft. Keep the originals
+and review any overlap even when filenames or hashes differ.
 
 ## Review, corrections and overlap
 

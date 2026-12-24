@@ -140,7 +140,34 @@ def sources(record: Record, warnings: set) -> dict:
     return found
 
 
-def check_locator(item: dict, path: Path, record: Record, warnings: set, cache: dict) -> None:
+def retained_pages(record: Record) -> tuple[str, dict] | None:
+    """Check opt-in page retention even when all citations are handwritten."""
+    path = safe(record.directory / 'pages.json')
+    manifest = record.manifest or {}
+    expected = manifest.get('extractionSha256')
+    if not path.exists():
+        require(not expected, 'MISSING_PDF_EVIDENCE')
+        return None
+    data = read_bytes(path)
+    digest = sha256(data)
+    require(not expected or expected == digest, 'PDF_EVIDENCE_MISMATCH')
+    artifact = decode(data)
+    require(isinstance(artifact, dict) and isinstance(artifact.get('pages'), list)
+            and 1 <= len(artifact['pages']) <= 500, 'PDF_EVIDENCE_MISMATCH')
+    if expected:
+        require(manifest['mediaType'].split(';')[0].strip().lower() == 'application/pdf'
+                and artifact.get('sourceSha256') == manifest['sourceSha256']
+                and isinstance(artifact.get('extraction'), dict)
+                and len(artifact['pages']) == len(manifest['pages']), 'PDF_EVIDENCE_MISMATCH')
+    for number, page in enumerate(artifact['pages'], 1):
+        require(isinstance(page, dict) and type(page.get('page')) is int and page['page'] == number
+                and type(page.get('rotation')) is int and page['rotation'] in (0, 90, 180, 270)
+                and isinstance(page.get('text'), str), 'PDF_EVIDENCE_MISMATCH')
+    return digest, artifact
+
+
+def check_locator(item: dict, path: Path, record: Record, warnings: set, cache: dict,
+                  pages: tuple[str, dict] | None) -> None:
     loc, quote = item['locator'], item['quote']
     kind = loc['kind']
     numeric = item.get('transformation', {}).get('rule') in QUANTITY_RULES
@@ -163,22 +190,16 @@ def check_locator(item: dict, path: Path, record: Record, warnings: set, cache: 
         require(box is None or (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1), 'INVALID_BBOX')
         if record.manifest and item['sourceSha256'] == record.manifest['sourceSha256']:
             require(loc['page'] <= len(record.manifest['pages']), 'INVALID_PAGE')
-        pages = safe(record.directory / 'pages.json')
-        if not pages.exists():
+        if pages is None:
             warnings.add('PDF_QUOTE_UNCHECKED')
             return
-        if pages not in cache:
-            data = read_bytes(pages)
-            cache[pages] = (sha256(data), decode(data))
-        digest, artifact = cache[pages]
-        require(isinstance(artifact, dict) and isinstance(artifact.get('pages'), list)
-                and loc['page'] <= len(artifact['pages']), 'PDF_EVIDENCE_MISMATCH')
+        digest, artifact = pages
+        require(loc['page'] <= len(artifact['pages']), 'PDF_EVIDENCE_MISMATCH')
         if 'extraction' in artifact:
             require(artifact['extraction'] == item['extraction'], 'PDF_PROVENANCE_MISMATCH')
         page = artifact['pages'][loc['page'] - 1]
         require(digest == loc['extractionSha256'] and artifact.get('sourceSha256') == item['sourceSha256']
-                and isinstance(page, dict) and page.get('page') == loc['page']
-                and page.get('rotation') == loc['pageRotationApplied'] and isinstance(page.get('text'), str)
+                and page['rotation'] == loc['pageRotationApplied']
                 and (contains_quantity(page['text'], quote) if numeric else quote in page['text']),
                 'PDF_EVIDENCE_MISMATCH')
     else:
@@ -187,6 +208,7 @@ def check_locator(item: dict, path: Path, record: Record, warnings: set, cache: 
 
 
 def check_evidence(record: Record, files: dict, warnings: set) -> None:
+    pages = retained_pages(record)
     if record.evidence is None:
         warnings.add('MANUAL_CITATIONS_ONLY')
         return
@@ -202,7 +224,7 @@ def check_evidence(record: Record, files: dict, warnings: set) -> None:
         if item['kind'] == 'source':
             key = item['sourceDocument'], item['sourceSha256']
             require(key in files, 'SOURCE_MISMATCH')
-            check_locator(item, files[key], record, warnings, cache)
+            check_locator(item, files[key], record, warnings, cache, pages)
             if has_local_clock(item['quote']):
                 warnings.add('DATE_TIMEZONE_UNKNOWN')
         rule = item.get('transformation', {}).get('rule', '')

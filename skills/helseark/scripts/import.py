@@ -55,6 +55,7 @@ def start(source: Path, root: Path, person: str, name: str, retain_pages: bool =
         report, texts = read_pdf(source)
         if retain_pages:
             artifact = page_artifact(report, texts)
+            manifest['extractionSha256'] = sha256(artifact)
         require(report['sourceSha256'] == digest, 'SOURCE_CHANGED')
         manifest.update(extraction='Poppler layout inspection',
                         pages=[dict(page=p['page'], quality=p['quality'], coverage='pending')
@@ -83,7 +84,7 @@ def start(source: Path, root: Path, person: str, name: str, retain_pages: bool =
               'humanReviewRequired': True}
     if artifact:
         new_file(draft / 'pages.json', artifact)
-        result['extractionSha256'] = sha256(artifact)
+        result['extractionSha256'] = manifest['extractionSha256']
     return result
 
 
