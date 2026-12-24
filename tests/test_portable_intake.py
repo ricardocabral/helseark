@@ -7,8 +7,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT / 'skills/helseark/scripts'
+SKILL = Path(__file__).resolve().parents[1] / 'skills/helseark'
+SCRIPTS = SKILL / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 from inspect_pdf import inspect_pdf
 from pdf_quality import quality
@@ -16,7 +16,7 @@ from history import current, inventory
 from portable import Invalid, load_record, read_json, sha256
 from validate import validate
 
-PDF = ROOT / 'tests/fixtures/synthetic'
+PDF = Path(__file__).resolve().parent / 'fixtures/synthetic'
 PERSON = '11111111-1111-4111-8111-111111111111'
 POPPLER = all(shutil.which(t) for t in ('pdfinfo', 'pdftotext', 'pdfimages'))
 
@@ -26,11 +26,13 @@ class IntakeTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
-        shutil.copyfile(ROOT / 'examples/profile.fhir.json', self.root / 'profile.fhir.json')
+        shutil.copyfile(SKILL / 'examples/profile.fhir.json', self.root / 'profile.fhir.json')
 
-    def run_import(self, source, name='sample', person=PERSON, flags=()):
-        result = subprocess.run([sys.executable, str(SCRIPTS / 'import.py'), str(source),
-                                 '--root', str(self.root), '--name', name, '--person', person, *flags],
+    def run_import(self, source, name='sample', person=PERSON, flags=(), *,
+                   scripts=SCRIPTS, root=None):
+        result = subprocess.run([sys.executable, str(scripts / 'import.py'), str(source),
+                                 '--root', str(root if root is not None else self.root),
+                                 '--name', name, '--person', person, *flags],
                                 cwd=self.root, capture_output=True)
         self.assertFalse(result.stderr, result.stderr)
         return result.returncode, json.loads(result.stdout)
@@ -133,8 +135,33 @@ class IntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(Invalid, 'PDF_EVIDENCE_MISMATCH'):
             validate(load_record(draft, PERSON))
 
+    def test_checkout_rejects_intake_inside_repository(self):
+        source = SKILL / 'examples/sources/source.csv'
+        checkout_tests = SKILL.parent.parent / 'tests'
+        code, result = self.run_import(source, root=checkout_tests)
+        self.assertEqual((code, result), (2, {'error': 'PRIVATE_FOLDER_REQUIRED'}))
+
+    def test_installed_skill_accepts_sibling_private_folder(self):
+        project = self.root / 'project'
+        skill = project / 'skills/helseark'
+        private = project / 'private'
+        private.mkdir(parents=True)
+        (project / '.git').mkdir()
+        shutil.copytree(SCRIPTS, skill / 'scripts', ignore=shutil.ignore_patterns('__pycache__'))
+        shutil.copytree(SKILL / 'schemas/portable', skill / 'schemas/portable')
+        for root in (skill, private):
+            shutil.copyfile(self.root / 'profile.fhir.json', root / 'profile.fhir.json')
+        source = SKILL / 'examples/sources/source.csv'
+        code, result = self.run_import(source, scripts=skill / 'scripts', root=skill)
+        self.assertEqual((code, result), (2, {'error': 'PRIVATE_FOLDER_REQUIRED'}))
+        self.assertFalse((skill / 'drafts').exists())
+        code, result = self.run_import(source, scripts=skill / 'scripts', root=private)
+        self.assertEqual(code, 0, result)
+        self.assertEqual(result['draft'], 'sample')
+        self.assertTrue((private / 'drafts/sample/bundle.fhir.json').is_file())
+
     def test_scaffold_cannot_enter_current_history(self):
-        source = ROOT / 'examples/sources/source.csv'
+        source = SKILL / 'examples/sources/source.csv'
         self.assertEqual(self.run_import(source, flags=['--retain-pages'])[0], 2)
         self.assertEqual(self.run_import(source)[0], 0)
         folder = self.root / 'records/sample'
@@ -146,7 +173,7 @@ class IntakeTests(unittest.TestCase):
             current(folder.parent, PERSON)
 
     def test_person_collision_and_repeat_retention(self):
-        source = ROOT / 'examples/sources/source.csv'
+        source = SKILL / 'examples/sources/source.csv'
         self.assertEqual(self.run_import(source, person='x')[0], 2)
         self.assertFalse((self.root / 'sources').exists())
         self.assertEqual(self.run_import(source)[0], 0)

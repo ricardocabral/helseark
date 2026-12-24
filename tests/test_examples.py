@@ -12,8 +12,8 @@ import unittest
 from jsonschema import Draft6Validator, Draft202012Validator, ValidationError
 
 
-ROOT = Path(__file__).resolve().parents[1]
-EXAMPLES = ROOT / "examples"
+SKILL = Path(__file__).resolve().parents[1] / "skills/helseark"
+EXAMPLES = SKILL / "examples"
 DRAFT = EXAMPLES / "drafts" / "first-import"
 SOURCE = EXAMPLES / "sources" / "source.csv"
 PERSON = "11111111-1111-4111-8111-111111111111"
@@ -123,16 +123,16 @@ class HealthExampleTests(unittest.TestCase):
         self.assertCountEqual(actual, expected)
 
     def test_bundle_resources_and_evidence_validate_against_existing_schemas(self):
-        schema = read_json(ROOT / "definitions/fhir-r4-json-schema/fhir.schema.json")
+        schema = read_json(SKILL / "definitions/fhir-r4-json-schema/fhir.schema.json")
         Draft6Validator(schema).validate(self.bundle)
         for resource in self.resources.values():
             specific = dict(schema, **{"$ref": "#/definitions/" + resource["resourceType"]})
             Draft6Validator(specific).validate(resource)
-        evidence_schema = read_json(ROOT / "schemas/0.1.0/evidence.schema.json")
+        evidence_schema = read_json(SKILL / "schemas/0.1.0/evidence.schema.json")
         Draft202012Validator(evidence_schema).validate(self.evidence)
 
     def test_schema_rejects_observation_without_required_code(self):
-        schema = read_json(ROOT / "definitions/fhir-r4-json-schema/fhir.schema.json")
+        schema = read_json(SKILL / "definitions/fhir-r4-json-schema/fhir.schema.json")
         invalid = dict(self.resources[OBSERVATION])
         del invalid["code"]
         specific = dict(schema, **{"$ref": "#/definitions/Observation"})

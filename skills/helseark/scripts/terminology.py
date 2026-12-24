@@ -3,8 +3,8 @@
 
 Commands: fetch explicitly acquires pinned HTTPS bytes; install retains supplied
 LOINC ZIP and UCUM XML in a NEW directory; search/check have no network behavior.
-Without --package, search/check use the bundled vocabulary beside the repository
-skill. Aliases retrieve candidates only; they never supply clinical evidence.
+Without --package, search/check use the bundled vocabulary in the skill.
+Aliases retrieve candidates only; they never supply clinical evidence.
 
 check proposal JSON:
  {"loinc":"...", "ucum":"mg/dL", "context":{
@@ -73,7 +73,7 @@ RESOURCE_REFERENCE = re.compile(r'([A-Z][A-Za-z]+/[A-Za-z0-9.-]+)(?:/_history/([
 REST_FULL_URL = re.compile(r'(https?://[^?#]+/)[A-Z][A-Za-z]+/[A-Za-z0-9.-]+')
 NAMES = ('LONG_COMMON_NAME', 'SHORTNAME', 'RELATEDNAMES2', 'LinguisticVariantDisplayName')
 NAMESPACE = 'http://unitsofmeasure.org/ucum-essence'
-DEFAULT_PACKAGE = Path(__file__).resolve().parents[3] / 'vocabulary'
+DEFAULT_PACKAGE = Path(__file__).resolve().parents[1] / 'vocabulary'
 
 
 def safe_path(path: Path, *, exists: bool = True) -> Path:

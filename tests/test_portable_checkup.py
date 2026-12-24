@@ -9,15 +9,15 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'skills/helseark/scripts'))
+SKILL = Path(__file__).resolve().parents[1] / 'skills/helseark'
+sys.path.insert(0, str(SKILL / 'scripts'))
 from duplicates import compare
 from history import current, inventory
 from portable import Invalid, load_record, source_path
 from validate import validate
 
 
-EXAMPLE = ROOT / 'examples/checkup'
+EXAMPLE = SKILL / 'examples/checkup'
 DRAFT = EXAMPLE / 'drafts/combined'
 PERSON = '55555555-5555-4555-8555-555555555555'
 
@@ -166,7 +166,7 @@ class PortableCheckupTests(unittest.TestCase):
                                 ('Neutrófilos', ['%', '10*3/uL', '10*3/uL'])]:
                 with self.subTest(term=term):
                     output = subprocess.check_output([
-                        sys.executable, ROOT / 'skills/helseark/scripts/query.py', target.parent,
+                        sys.executable, SKILL / 'scripts/query.py', target.parent,
                         '--person', PERSON, '--test', term, '--expand'])
                     rows = json.loads(output, parse_float=Decimal)['results']
                     self.assertCountEqual([row['observation']['valueQuantity']['unit'] for row in rows], units)

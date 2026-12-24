@@ -12,13 +12,13 @@ from pathlib import Path
 from jsonschema import Draft6Validator
 
 from clinical_tokens import QUANTITY_RULES, contains_quantity, has_local_clock, parse_quantity
-from portable import (MAX_SOURCE, ROOT, Invalid, Record, at, decode, load_record,
+from portable import (MAX_SOURCE, SKILL_ROOT, Invalid, Record, at, decode, load_record,
                       read_bytes, read_json, render, require, safe, sha256, source_path, walk)
 
 
 @cache
 def fhir() -> dict:
-    return read_json(ROOT / 'definitions/fhir-r4-json-schema/fhir.schema.json')
+    return read_json(SKILL_ROOT / 'definitions/fhir-r4-json-schema/fhir.schema.json')
 
 
 @cache

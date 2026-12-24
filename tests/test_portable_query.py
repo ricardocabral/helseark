@@ -10,8 +10,8 @@ import unittest
 
 from jsonschema import Draft202012Validator
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT / 'skills/helseark/scripts'
+SKILL = Path(__file__).resolve().parents[1] / 'skills/helseark'
+SCRIPTS = SKILL / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 from portable import at, read_json, render, sha256
 
@@ -21,7 +21,7 @@ PANEL = '44444444-4444-4444-8444-444444444444'
 MEMBER = '55555555-5555-4555-8555-555555555555'
 SPECIMEN = '66666666-6666-4666-8666-666666666666'
 REPORT = '77777777-7777-4777-8777-777777777777'
-RESULT_SCHEMA = read_json(ROOT / 'schemas/portable/query-result.schema.json')
+RESULT_SCHEMA = read_json(SKILL / 'schemas/portable/query-result.schema.json')
 
 
 class PortableQueryTests(unittest.TestCase):
@@ -30,8 +30,8 @@ class PortableQueryTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
         for folder in ('sources', 'drafts', 'records'):
-            shutil.copytree(ROOT / 'examples' / folder, self.root / folder)
-        shutil.copyfile(ROOT / 'examples/profile.fhir.json', self.root / 'profile.fhir.json')
+            shutil.copytree(SKILL / 'examples' / folder, self.root / folder)
+        shutil.copyfile(SKILL / 'examples/profile.fhir.json', self.root / 'profile.fhir.json')
         self.records = self.root / 'records'
 
     def copy_draft(self, name='first-import'):

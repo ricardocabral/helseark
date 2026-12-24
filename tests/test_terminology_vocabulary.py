@@ -9,13 +9,13 @@ import sys
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[1]
-VOCABULARY = ROOT / 'vocabulary'
+SKILL = Path(__file__).resolve().parents[1] / 'skills/helseark'
+VOCABULARY = SKILL / 'vocabulary'
 
 
 class ShippedVocabularyTest(unittest.TestCase):
     def test_count_markers_keep_shipped_absolute_and_relative_aliases_separate(self):
-        script = ROOT / 'skills/helseark/scripts/terminology.py'
+        script = SKILL / 'scripts/terminology.py'
         for term, code, property_code in [('neutrophils#', '751-8', 'NCnc'), ('neut %', '770-8', 'NFr')]:
             with self.subTest(term=term):
                 output = subprocess.check_output([sys.executable, str(script), 'search', '--text', term], text=True)
@@ -24,7 +24,7 @@ class ShippedVocabularyTest(unittest.TestCase):
                 self.assertTrue(result['human_review_required'])
 
     def test_english_differential_counts_with_explicit_markers(self):
-        script = ROOT / 'skills/helseark/scripts/terminology.py'
+        script = SKILL / 'scripts/terminology.py'
         for name, absolute, relative in (
             ('Basophils', '704-7', '706-2'), ('Eosinophils', '711-2', '713-8'),
             ('Lymphocytes', '731-0', '736-9'), ('Monocytes', '742-7', '5905-5'),
@@ -37,7 +37,7 @@ class ShippedVocabularyTest(unittest.TestCase):
                     self.assertEqual([row['code'] for row in json.loads(raw)['candidates']], [expected])
 
     def test_brazilian_label_retrieval_preserves_specimen_timing_and_count_ambiguity(self):
-        script = ROOT / 'skills/helseark/scripts/terminology.py'
+        script = SKILL / 'scripts/terminology.py'
         cases = {
             'Hemácias': {'789-8'}, 'Hematócrito': {'4544-3'}, 'Plaquetas': {'777-3'},
             'Linfócitos': {'731-0', '736-9'}, 'Linfócitos %': {'736-9'},
@@ -63,7 +63,7 @@ class ShippedVocabularyTest(unittest.TestCase):
                                      {('24H', 'Urine')})
 
     def test_manifest_pins_every_shipped_definition_and_notice(self):
-        self.assertTrue((VOCABULARY / 'manifest.json').is_file(), 'fresh checkout needs a usable vocabulary')
+        self.assertTrue((VOCABULARY / 'manifest.json').is_file(), 'the skill needs a usable vocabulary')
         manifest = json.loads((VOCABULARY / 'manifest.json').read_text())
         self.assertEqual(manifest['format'], 2)
         self.assertEqual(set(manifest['languages']), {'en', 'pt-BR'})

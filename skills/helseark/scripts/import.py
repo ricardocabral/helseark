@@ -7,7 +7,7 @@ import subprocess
 from uuid import uuid4
 
 from inspect_pdf import read_pdf
-from portable import (MAX_JSON, MAX_SOURCE, ROOT, Invalid, profile, read_bytes, render, require,
+from portable import (MAX_JSON, MAX_SOURCE, SKILL_ROOT, Invalid, profile, read_bytes, render, require,
                       safe, schema, sha256)
 
 MEDIA = {'.pdf': 'application/pdf', '.txt': 'text/plain', '.csv': 'text/csv',
@@ -35,7 +35,11 @@ def page_artifact(report: dict, texts: list[str]) -> bytes:
 
 def start(source: Path, root: Path, person: str, name: str, retain_pages: bool = False) -> dict:
     root = safe(root)
-    require(not root.resolve().is_relative_to(ROOT), 'PRIVATE_FOLDER_REQUIRED')
+    checkout = SKILL_ROOT.parent.parent
+    # The experimental runtime distinguishes a source checkout from a skill installation.
+    protected = (checkout if checkout / 'skills/helseark' == SKILL_ROOT
+                 and (checkout / 'experimental/src/helseark').is_dir() else SKILL_ROOT)
+    require(not root.resolve().is_relative_to(protected), 'PRIVATE_FOLDER_REQUIRED')
     patient = profile(root, person)
     require(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}', name), 'INVALID_NAME')
     draft = safe(root / 'drafts' / name)

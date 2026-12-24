@@ -12,7 +12,7 @@ from functools import cache
 from pathlib import Path
 from urllib.parse import unquote
 
-ROOT = Path(__file__).resolve().parents[3]
+SKILL_ROOT = Path(__file__).resolve().parents[1]
 MAX_JSON = 32 * 1024 * 1024
 MAX_SOURCE = 100 * 1024 * 1024
 UUID = re.compile(r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}')
@@ -125,7 +125,7 @@ def schema(name: str):
     from jsonschema import Draft202012Validator, FormatChecker
     path = ('0.1.0' if name == 'evidence' else 'portable') + '/' + name + '.schema.json'
     checker = FormatChecker(formats=['date']) if name == 'acceptance' else None
-    return Draft202012Validator(read_json(ROOT / 'schemas' / path), format_checker=checker)
+    return Draft202012Validator(read_json(SKILL_ROOT / 'schemas' / path), format_checker=checker)
 
 
 def source_path(directory: Path, url: str) -> Path:

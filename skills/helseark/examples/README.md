@@ -1,6 +1,6 @@
 # One invented health folder
 
-This is the plain-file layout produced by the [Helseark skill](../skills/helseark/SKILL.md).
+This is the plain-file layout produced by the [Helseark skill](../SKILL.md).
 Alex Example, report SYNTH-001 and every result are invented. These files remain
 **unreviewed**; no real identity confirmation or approval is claimed.
 

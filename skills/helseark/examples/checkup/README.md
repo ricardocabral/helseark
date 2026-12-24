@@ -13,11 +13,12 @@ keeps its own date and resource.
 Every name, fact and image is invented. Human review is pending. The attachment
 paths resolve from `drafts/combined/` and would also resolve unchanged from a
 future `records/combined/` after an actual approval. For the modeling choices,
-see [practical FHIR R4 modeling](../../docs/modeling.md).
+see [practical FHIR R4 modeling](../../references/modeling.md).
 
-Run the focused check from the repository root with the existing schema-validation
-dependencies installed.
+To check the supplied draft, run the [portable validator](../../references/portable-files.md)
+from the skill folder.
 
 ```sh
-uv run --no-sync python -m unittest discover -s tests -p test_portable_checkup.py -v
+python3 scripts/validate.py examples/checkup/drafts/combined \
+  --person 55555555-5555-4555-8555-555555555555
 ```

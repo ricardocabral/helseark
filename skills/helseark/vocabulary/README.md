@@ -1,16 +1,15 @@
 # Bundled bilingual vocabulary
 
 This starter vocabulary works offline with the Helseark skill and standalone
-terminology helper. No LOINC account or download is required:
+terminology helper. Run these searches from the skill folder.
 
 ```sh
-python3 skills/helseark/scripts/terminology.py search --text 'mau colesterol'
-python3 skills/helseark/scripts/terminology.py search --text 'LDL cholesterol'
+python3 scripts/terminology.py search --text 'mau colesterol'
+python3 scripts/terminology.py search --text 'LDL cholesterol'
 ```
 
-Paths above are relative to the repository; the helper locates this vocabulary
-relative to its own file, so it also works from another working directory.
-Keep the repository alongside the skill when copying it.
+The helper locates this vocabulary from its own script path, so it also works
+from another working directory. No LOINC account or download is required.
 
 ## Coverage and source
 
@@ -69,7 +68,8 @@ never transfer clinical approval to another release. Preserve previously used
 catalog packages and accepted record versions. A generated search index, if
 added later, must remain reproducible from these maintained source files.
 
-Run the focused checks in [CONTRIBUTING.md](../CONTRIBUTING.md), including all
-`test_terminology*.py` tests. Demonstrate fresh-checkout offline search/check,
-ambiguity, corruption rejection and unchanged source observations. These tests
-verify retrieval and declared context, not clinical equivalence.
+Run the focused checks in the [contributing guide](https://github.com/ricardocabral/helseark/blob/main/CONTRIBUTING.md),
+including all `test_terminology*.py` tests. Verify offline searches and proposal checks from
+an installed copy, ambiguous matches, corruption rejection and unchanged source
+observations. The tests verify retrieval and declared context. Human review is
+required to establish clinical equivalence.

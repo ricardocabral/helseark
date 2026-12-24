@@ -2,7 +2,7 @@
 
 Sam Synthetic and every laboratory result are invented. All files are **unreviewed
 drafts**. There is no accepted record, approved mapping rule or human approval.
-This example supplements the unchanged [first import](../README.md), whose
+This example supplements the [first import](../README.md), whose
 source-only C-reactive protein label remains uncoded.
 
 Read the [source CSV](sources/laboratory.csv), [profile](profile.fhir.json),
@@ -38,7 +38,8 @@ LOINC or UCUM distribution**. Its one-row catalog uses a real code/name/axes;
 its Portuguese label is an invented search alias. The tiny UCUM XML supports
 only the example's syntax and claims no standard coverage. Tests assemble it
 into a local ZIP and exercise offline installation/checking. Do not install this
-fixture as a clinical terminology package. No official release files are bundled.
+fixture as a clinical terminology package. Use the [bundled vocabulary](../../vocabulary/README.md)
+for normal lookups.
 
 LOINC code and name excerpts are copyright Regenstrief Institute, Inc. and the
 LOINC Committee; all rights reserved. See the [LOINC license](https://loinc.org/license/).
@@ -46,16 +47,18 @@ The standard-derived row is not covered by the project's MIT grant.
 
 ## Run the example checks
 
-From the repository root, after the documented schema dependency setup:
+To check the supplied draft, run the [portable validator](../../references/portable-files.md)
+from the skill folder.
 
 ```sh
-uv run --no-sync python -m unittest discover -s tests -p test_terminology_examples.py -v
+python3 scripts/validate.py examples/terminology/drafts/bilingual-ldl \
+  --person 44444444-4444-4444-8444-444444444444
 ```
 
-The test reads the retained CSV, Bundle, proposals and citations; validates the
-Bundle and every resource against the pinned FHIR R4 schema; preserves decimal
-scale with `Decimal`; and checks helper proposals against the synthetic local
-package. It exercises VLDL, ratio-property, urine-specimen and direct-method
+The repository's automated test reads the retained CSV, Bundle, proposals and
+citations. It validates the Bundle and each resource against the pinned FHIR R4
+schema, preserves decimal scale with `Decimal`, and checks helper proposals
+against the synthetic local package. It exercises VLDL, ratio-property, urine-specimen and direct-method
 conflicts. These checks do not establish clinical correctness or human review.
 
 The DocumentReference attachment URL `../../sources/laboratory.csv` resolves

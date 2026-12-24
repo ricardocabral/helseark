@@ -9,9 +9,9 @@ import unittest
 
 from jsonschema import Draft202012Validator
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'skills/helseark/scripts/terminology.py'
-DRAFT = ROOT / 'examples/terminology/drafts/bilingual-ldl'
+SKILL = Path(__file__).resolve().parents[1] / 'skills/helseark'
+SCRIPT = SKILL / 'scripts/terminology.py'
+DRAFT = SKILL / 'examples/terminology/drafts/bilingual-ldl'
 SPEC = importlib.util.spec_from_file_location('terminology_context_helper', SCRIPT)
 HELPER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(HELPER)
@@ -173,7 +173,7 @@ class MappingContextTest(unittest.TestCase):
         self.assertIn('target', self.check_bundle(success=False))
 
     def test_schema_and_helper_agree_on_proposal_shape(self):
-        schema = json.loads((ROOT / 'schemas/portable/mapping-proposal.schema.json').read_bytes())
+        schema = json.loads((SKILL / 'schemas/portable/mapping-proposal.schema.json').read_bytes())
         Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema)
         original = self.proposal

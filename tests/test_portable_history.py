@@ -8,8 +8,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT / 'skills/helseark/scripts'
+SKILL = Path(__file__).resolve().parents[1] / 'skills/helseark'
+SCRIPTS = SKILL / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 from history import current
 from portable import Invalid, load_record, schema
@@ -23,8 +23,8 @@ class HistoryTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
         for name in ('sources', 'drafts'):
-            shutil.copytree(ROOT / 'examples' / name, self.root / name)
-        shutil.copy(ROOT / 'examples/profile.fhir.json', self.root)
+            shutil.copytree(SKILL / 'examples' / name, self.root / name)
+        shutil.copy(SKILL / 'examples/profile.fhir.json', self.root)
         self.draft = self.root / 'drafts/first-import'
         self.records = self.root / 'records'
         self.records.mkdir()

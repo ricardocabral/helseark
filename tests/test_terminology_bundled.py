@@ -1,4 +1,4 @@
-"""Synthetic bundled packages and copied-checkout offline resolver behavior."""
+"""Synthetic bundled packages and copied-skill offline resolver behavior."""
 import hashlib
 import importlib.util
 import json
@@ -19,11 +19,11 @@ class BundledTerminologyTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()
-        self.checkout = self.root / 'copied-checkout'
-        self.script = self.checkout / 'skills/helseark/scripts/terminology.py'
+        self.skill = self.root / 'copied-skill'
+        self.script = self.skill / 'scripts/terminology.py'
         self.script.parent.mkdir(parents=True)
         shutil.copyfile(SCRIPT, self.script)
-        self.package = self.checkout / 'vocabulary'
+        self.package = self.skill / 'vocabulary'
         self.package.mkdir()
         self.aliases = [self.alias('ldl-br', 'gordura ruim', 'pt-BR', ['1234-5', '3456-7']),
                         self.alias('ldl-en', 'bad fat', 'en', ['1234-5']),
@@ -75,7 +75,7 @@ class BundledTerminologyTest(unittest.TestCase):
         (package / 'manifest.json').write_text(json.dumps(manifest))
         return package
 
-    def test_default_copied_checkout_search_is_offline_from_another_cwd(self):
+    def test_default_copied_skill_search_is_offline_from_another_cwd(self):
         result = self.search('gordura ruim')
         self.assertEqual([item['code'] for item in result['candidates']], ['1234-5', '3456-7'])
         self.assertTrue(result['human_review_required'])

@@ -17,7 +17,7 @@ is retained verbatim in the Observation and its citations.
 The automated example checks validate this Bundle, its resources, profile and
 optional evidence envelope against the pinned schemas, and check source-path
 relocation without asserting approval. The documented command in
-[schemas.md](../../../docs/schemas.md) checks these exact example files.
+[schemas.md](../../../references/schemas.md) checks these exact example files.
 Structure does not establish extraction accuracy, source authenticity or approval.
 
 Human review remains unresolved. Compare every cited field with the source,
