@@ -2,6 +2,7 @@
 from dataclasses import FrozenInstanceError, replace
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -117,15 +118,16 @@ def test_no_overwrite_or_symlink_paths(tmp_path):
 
 
 def test_missing_dependency_is_typed_exit_six_without_runtime_install(tmp_path):
-    # -S removes site-packages, with the actual library imported via src only.
+    # -S removes site-packages. Import the library and shared helpers from source.
+    root = Path(__file__).resolve().parents[1]
+    source_path = os.pathsep.join(map(str, (root / 'experimental/src', root / 'skills/helseark/scripts')))
     code = '''
 import sys
 from pathlib import Path
-sys.path.insert(0, sys.argv[1])
 from helseark.adapters.pdf import extract_pdf
 from helseark.contracts import IntakeLimits, ArchiveError
 try:
-    extract_pdf(Path(sys.argv[2]), Path(sys.argv[3]), IntakeLimits())
+    extract_pdf(Path(sys.argv[1]), Path(sys.argv[2]), IntakeLimits())
 except ArchiveError as e:
     assert e.code == 'PDF_DEPENDENCY_UNSUPPORTED', e.code
     assert e.details == {'exitCode': 6}
@@ -133,8 +135,8 @@ else:
     raise AssertionError('missing dependency accepted')
 '''
     result = subprocess.run([sys.executable, '-S', '-c', code,
-        str(Path(__file__).resolve().parents[1] / 'src'),
-        str(SYNTHETIC / 'lab-text.pdf'), str(tmp_path / 'out')], capture_output=True)
+        str(SYNTHETIC / 'lab-text.pdf'), str(tmp_path / 'out')],
+        capture_output=True, env={**os.environ, 'PYTHONPATH': source_path})
     assert result.returncode == 0, result.stderr.decode()
     assert not (tmp_path / 'out').exists()
 

@@ -3,12 +3,15 @@ from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 import json
+import os
 import pytest
 from helseark.archive import init_vault, add_person, head
 from helseark.contracts import ArchiveError, PersonDraft, IntakeLimits
 from helseark.serialization import decode_json, hash_bytes
 
-PDF = Path(__file__).parent / 'fixtures/synthetic'
+ROOT = Path(__file__).resolve().parents[1]
+PDF = ROOT / 'tests/fixtures/synthetic'
+SOURCE_PATH = os.pathsep.join(map(str, (ROOT / 'experimental/src', ROOT / 'skills/helseark/scripts')))
 
 
 def family(tmp_path):
@@ -261,7 +264,7 @@ def test_actual_renderer_drafts_only_confirmed_selected_pdf(tmp_path):
 
 
 def test_cli_intake_never_reads_unselected_person(tmp_path):
-    import subprocess,sys,os
+    import subprocess,sys
     vault,person,other=family(tmp_path)
     script='''
 import sys
@@ -273,10 +276,9 @@ def guard(event,args):
 sys.addaudithook(guard)
 raise SystemExit(main(['--vault',vault,'intake','add',source,'--person',person,'--packet',packet,'--json']))
 '''
-    root=Path(__file__).resolve().parents[1]
     result=subprocess.run([sys.executable,'-c',script,str(vault.root),person,other,
         str((PDF/'lab-text.pdf').resolve()),str(tmp_path/'packet')],capture_output=True,
-        env={**os.environ,'PYTHONPATH':str(root/'src')})
+        env={**os.environ,'PYTHONPATH':SOURCE_PATH})
     assert result.returncode==0,result.stderr.decode()
     assert other not in result.stdout.decode()
 
@@ -312,13 +314,12 @@ def test_retained_receipts_remain_immutable_after_vault_relocation(tmp_path):
 
 
 def test_cli_plain_output_is_packet_path(tmp_path):
-    import subprocess,sys,os
+    import subprocess,sys
     vault,person,_=family(tmp_path)
-    root=Path(__file__).resolve().parents[1]
     packet=tmp_path/'plain-packet'
     result=subprocess.run([sys.executable,'-m','helseark.cli','--vault',str(vault.root),
         'intake','add',str((PDF/'lab-text.pdf').resolve()),'--person',person,'--packet',str(packet)],
-        capture_output=True,text=True,env={**os.environ,'PYTHONPATH':str(root/'src')})
+        capture_output=True,text=True,env={**os.environ,'PYTHONPATH':SOURCE_PATH})
     assert result.returncode==0,result.stderr
     lines=result.stdout.splitlines()
     assert lines[0]==str(packet)
@@ -400,3 +401,25 @@ def test_real_intake_repeated_escaped_slots_exact_boundary(tmp_path):
     assert json.JSONDecoder().raw_decode(exact.text.split('\n',1)[1])[0]['handoffDataBytes']==12000
     with pytest.raises(ArchiveError,match='CONTEXT_BUDGET_EXCEEDED'):
         render_task_prompt(context,'extract-report',{**values,'request':values['request']+'x'})
+
+
+def test_each_page_issue_must_survive_draft_handoff(tmp_path):
+    """Repeated review codes on distinct pages must not collapse into one."""
+    from helseark.intake import read_candidate
+    from helseark.serialization import encode_json
+    vault, person, source, packet, candidate = supplied_candidate(tmp_path)
+    receipt = source.assetPath.parent / 'extraction.json'
+    meta = decode_json(receipt.read_bytes())
+    missing = [dict(code='PDF_TEXT_SUSPECT', severity='review', pointer=f'/pages/{i}',
+                    resourceRef=None, message='Synthetic visual check') for i in range(2)]
+    meta['issues'].extend(missing)
+    receipt.write_bytes(encode_json(meta))
+    draft = candidate.path / 'candidate.json'
+    data = decode_json(draft.read_bytes())
+    data['unresolved'].append(missing[0])
+    draft.write_bytes(encode_json(data))
+    with pytest.raises(ArchiveError, match='INTAKE_ISSUES_MISSING'):
+        read_candidate(vault, candidate.path)
+    data['unresolved'].append(missing[1])
+    draft.write_bytes(encode_json(data))
+    assert read_candidate(vault, candidate.path).personId == person

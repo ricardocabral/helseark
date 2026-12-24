@@ -14,8 +14,8 @@ import zipfile
 from jsonschema import Draft6Validator, Draft202012Validator
 
 
-ROOT = Path(__file__).resolve().parents[1]
-EXAMPLE = ROOT / "examples/terminology"
+SKILL = Path(__file__).resolve().parents[1] / "skills/helseark"
+EXAMPLE = SKILL / "examples/terminology"
 DRAFT = EXAMPLE / "drafts/bilingual-ldl"
 PERSON = "44444444-4444-4444-8444-444444444444"
 
@@ -36,13 +36,13 @@ class TerminologyExampleTests(unittest.TestCase):
         self.evidence = read_json(DRAFT / "evidence.json")
 
     def test_actual_bundle_and_each_resource_validate(self):
-        schema = read_json(ROOT / "definitions/fhir-r4-json-schema/fhir.schema.json")
+        schema = read_json(SKILL / "definitions/fhir-r4-json-schema/fhir.schema.json")
         Draft6Validator(schema).validate(self.bundle)
         for resource in self.resources.values():
             Draft6Validator(dict(schema, **{"$ref": "#/definitions/" + resource["resourceType"]})).validate(resource)
 
     def test_source_evidence_validates_against_existing_contract(self):
-        schema = read_json(ROOT / "schemas/0.1.0/evidence.schema.json")
+        schema = read_json(SKILL / "schemas/0.1.0/evidence.schema.json")
         Draft202012Validator(schema).validate(self.evidence)
 
     def test_identity_precision_and_raw_context_are_preserved(self):
@@ -159,7 +159,7 @@ class TerminologyExampleTests(unittest.TestCase):
 
     def test_local_helper_checks_proposals_and_rejects_conflicting_axes(self):
         spec = importlib.util.spec_from_file_location(
-            "example_terminology", ROOT / "skills/helseark/scripts/terminology.py")
+            "example_terminology", SKILL / "scripts/terminology.py")
         helper = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(helper)
         retained = (DRAFT / "bundle.fhir.json").read_bytes()

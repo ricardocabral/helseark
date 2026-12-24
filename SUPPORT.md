@@ -1,7 +1,7 @@
 # Getting help
 
-Start with the [README](README.md), [walkthrough](docs/tutorial.md),
-[task guide](docs/how-to.md) or [schema reference](docs/schemas.md).
+Start with the [README](README.md), [walkthrough](skills/helseark/references/tutorial.md),
+[task guide](skills/helseark/references/how-to.md) or [schema reference](skills/helseark/references/schemas.md).
 For the [experimental CLI](docs/optional-cli.md), check `helseark --help` and the command's help.
 A prompt file does not prove that a command exists.
 

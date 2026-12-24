@@ -9,13 +9,13 @@ import sys
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[1]
-VOCABULARY = ROOT / 'vocabulary'
+SKILL = Path(__file__).resolve().parents[1] / 'skills/helseark'
+VOCABULARY = SKILL / 'vocabulary'
 
 
 class ShippedVocabularyTest(unittest.TestCase):
     def test_count_markers_keep_shipped_absolute_and_relative_aliases_separate(self):
-        script = ROOT / 'skills/helseark/scripts/terminology.py'
+        script = SKILL / 'scripts/terminology.py'
         for term, code, property_code in [('neutrophils#', '751-8', 'NCnc'), ('neut %', '770-8', 'NFr')]:
             with self.subTest(term=term):
                 output = subprocess.check_output([sys.executable, str(script), 'search', '--text', term], text=True)
@@ -23,8 +23,47 @@ class ShippedVocabularyTest(unittest.TestCase):
                 self.assertEqual([(row['code'], row['axes']['property']) for row in result['candidates']], [(code, property_code)])
                 self.assertTrue(result['human_review_required'])
 
+    def test_english_differential_counts_with_explicit_markers(self):
+        script = SKILL / 'scripts/terminology.py'
+        for name, absolute, relative in (
+            ('Basophils', '704-7', '706-2'), ('Eosinophils', '711-2', '713-8'),
+            ('Lymphocytes', '731-0', '736-9'), ('Monocytes', '742-7', '5905-5'),
+            ('Neutrophils', '751-8', '770-8'),
+        ):
+            for marker, expected in (('#', absolute), ('%', relative)):
+                with self.subTest(name=name, marker=marker):
+                    raw = subprocess.check_output([sys.executable, str(script), 'search',
+                                                   '--text', name + marker])
+                    self.assertEqual([row['code'] for row in json.loads(raw)['candidates']], [expected])
+
+    def test_brazilian_label_retrieval_preserves_specimen_timing_and_count_ambiguity(self):
+        script = SKILL / 'scripts/terminology.py'
+        cases = {
+            'Hemácias': {'789-8'}, 'Hematócrito': {'4544-3'}, 'Plaquetas': {'777-3'},
+            'Linfócitos': {'731-0', '736-9'}, 'Linfócitos %': {'736-9'},
+            'Neutrófilos %': {'770-8'}, 'Glicemia média estimada': {'27353-2'},
+            'Glicose': {'2345-7', '14749-6'}, 'Glicemia': {'2345-7', '1558-6'},
+            'Sódio': {'2951-2'}, 'Potássio': {'2823-3'}, 'Ferritina': {'2276-4', '14723-1'},
+            'Ureia': {'3091-6', '22664-7'}, 'Albumina': {'1751-7', '14957-5'},
+            'Colesterol LDL calculado': {'13457-7', '39469-2'},
+            'Cálcio': {'17861-6', '6874-2', '17862-4'},
+            'Cálcio - urina 24 h': {'6874-2', '14637-3', '18488-7', '25362-5'},
+        }
+        for term, codes in cases.items():
+            with self.subTest(term=term):
+                raw = subprocess.check_output([sys.executable, str(script), 'search', '--text', term])
+                response = json.loads(raw)
+                found = response['candidates']
+                self.assertTrue(codes <= {item['code'] for item in found})
+                self.assertTrue(response['human_review_required'])
+                if term.endswith('%'):
+                    self.assertEqual({item['axes']['property'] for item in found}, {'NFr'})
+                if term.endswith('24 h'):
+                    self.assertEqual({(r['axes']['time'], r['axes']['system']) for r in found},
+                                     {('24H', 'Urine')})
+
     def test_manifest_pins_every_shipped_definition_and_notice(self):
-        self.assertTrue((VOCABULARY / 'manifest.json').is_file(), 'fresh checkout needs a usable vocabulary')
+        self.assertTrue((VOCABULARY / 'manifest.json').is_file(), 'the skill needs a usable vocabulary')
         manifest = json.loads((VOCABULARY / 'manifest.json').read_text())
         self.assertEqual(manifest['format'], 2)
         self.assertEqual(set(manifest['languages']), {'en', 'pt-BR'})

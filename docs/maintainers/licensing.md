@@ -13,7 +13,8 @@ license users' health records and exports.
 | --- | --- |
 | Original synthetic clinical fixtures | Existing CC0 dedication in [fixtures README](../../tests/fixtures/README.md) |
 | Retained pre-renderer protocol fixture | Original [Apache-2.0 text](../../tests/fixtures/synthetic/agent-workflows/historical-protocol1/LICENSE), notices and exact historical bytes remain; see its [provenance](../../tests/fixtures/synthetic/agent-workflows/historical-protocol1/README.md) |
-| HL7 FHIR R4 definitions, schemas, docs and runtime archive | Preserve exact upstream notices and retained CC0 text, including third-party exceptions |
+| HL7 FHIR R4 definitions, schemas, docs and runtime archive | Preserve the [FHIR notices and CC0 text](../../skills/helseark/definitions/README.md), including third-party exceptions |
+| Bundled LOINC subset and translations, UCUM definitions and Janusmed synonyms | Keep the [vocabulary notices](../../skills/helseark/vocabulary/README.md#notices), source attribution and manifest with the skill |
 | Python runtime, optional and development dependencies | Inspect exact locked distribution metadata and their own license files, including transitives |
 | Brand assets | Retain required notices; verify publication/reuse rights and trademark scope |
 | Future Java validator, OCR engines/models or terminology | Separate acquisition and license review; not covered by the project license |

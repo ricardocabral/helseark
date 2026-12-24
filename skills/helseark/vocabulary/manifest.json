@@ -1,0 +1,217 @@
+{
+  "format": 2,
+  "kind": "bundled",
+  "vocabulary_version": "0.2.0",
+  "loinc_version": "2.83",
+  "ucum_version": "2.2",
+  "languages": [
+    "en",
+    "pt-BR"
+  ],
+  "review_status": "candidate_retrieval_only",
+  "artifacts": {
+    "LICENSES/Janusmed.txt": "e265fc3ada131dde7fc774d23805466b881d11a402d53f90a9a85483b5120612",
+    "LICENSES/LOINC.txt": "05eb5069f8352b0513fe8c911d8a432e8ddc2d09f999b6f153617f2afd16ad85",
+    "LICENSES/LinguisticVariants.csv": "d531712faf330fc53a877995029167e68da9645176388f3afc3aeb9233a02bc9",
+    "LICENSES/LinguisticVariantsReadMe.txt": "f374d34b81b4aa841b0d18b1d43c7ce07c4216bf64b51b0a378758f4b0feaae1",
+    "LICENSES/UCUM.txt": "b7989c84c68b7a80d42aad28cfdd824d756c2f70f26eaf1347d2e49f7838bbdf",
+    "aliases.json": "c5feabf1dcbe0d763a8dbf2b5ef6137594a7bb2caf6d99d981474e917bdb7954",
+    "loinc.csv": "17f9b5ad98fbbd9219782b8cd2d1027654b8380be72e45d001d0e0a1e947d22b",
+    "mappings.json": "5a5eef5eaaf882af153381ff61a4f0897fa1b2f29b1a5d5cf96f9ac659a65c27",
+    "pt-BR.csv": "8140c99ff7bd35e1cb6252da61cc1f6125c9db7da327ff7568c5757654a93bcc",
+    "ucum.xml": "dfccea1b5dc284245ebae97edd1dc03c45864da4e87df55bc9851797b4fd0b61"
+  },
+  "sources": {
+    "loinc": {
+      "url": "https://loinc.org/downloads/",
+      "release": "2.83",
+      "archive_sha256": "077a0718e87d8309ffe3a673f75b836a8e783dc36a646413ef97c71c12eab27e",
+      "core_member": "LoincTable/Loinc.csv",
+      "core_member_sha256": "5de1463f0fe65d6c97867153b43151a07ce3f8c8a86de681f98e110008032aba",
+      "pt_BR_member": "AccessoryFiles/LinguisticVariants/ptBR11LinguisticVariant.csv",
+      "pt_BR_member_sha256": "18b93900990d3b1edf76c37ddb697e5a2018241d54a07906e512af90ce066120",
+      "transformation": "Record subset only; all source headers and field values retained. CSV line endings are LF."
+    },
+    "ucum": {
+      "url": "https://github.com/ucum-org/ucum/blob/v2.2/ucum-essence.xml",
+      "release": "2.2",
+      "transformation": "Unmodified complete essence XML"
+    },
+    "janusmed": {
+      "source": "Authorized vocabulary-only metric_synonym snapshot",
+      "captured_on": "2026-11-16",
+      "permission": "Contributor explicitly authorized use in Helseark bundled vocabulary",
+      "transformation": "Covered-family en-US, pt-BR and unspecified-locale rows only; original strings retained; CJK mislabeled terms excluded; Helseark authored candidate associations"
+    }
+  },
+  "coverage": {
+    "concepts": 71,
+    "pt_BR_concepts": 69,
+    "aliases": 366,
+    "janusmed_aliases": 326,
+    "aliases_by_language": {
+      "pt-BR": 147,
+      "en": 165,
+      "und": 54
+    },
+    "families": {
+      "LDL": [
+        "2089-1",
+        "13457-7",
+        "18262-6",
+        "22748-8",
+        "39469-2",
+        "69419-0"
+      ],
+      "HDL": [
+        "2085-9",
+        "14646-4"
+      ],
+      "TOTAL_CHOLESTEROL": [
+        "2093-3",
+        "14647-2"
+      ],
+      "TRIGLYCERIDES": [
+        "2571-8",
+        "14927-8"
+      ],
+      "HB1AC": [
+        "4548-4",
+        "59261-8"
+      ],
+      "TSH": [
+        "3016-3",
+        "11579-0"
+      ],
+      "CREATININE": [
+        "2160-0",
+        "14682-9"
+      ],
+      "HEMOGLOBIN": [
+        "718-7"
+      ],
+      "CRP": [
+        "1988-5",
+        "30522-7"
+      ],
+      "WBC": [
+        "6690-2"
+      ],
+      "NEUTROPHILS": [
+        "770-8"
+      ],
+      "NEUTROPHILS_ABS": [
+        "751-8"
+      ],
+      "LYMPHOCYTES": [
+        "731-0",
+        "736-9"
+      ],
+      "MONOCYTES": [
+        "742-7",
+        "5905-5"
+      ],
+      "BASOPHILS": [
+        "704-7",
+        "706-2"
+      ],
+      "EOSINOPHILS": [
+        "711-2",
+        "713-8"
+      ],
+      "RBC": [
+        "789-8"
+      ],
+      "HEMATOCRIT": [
+        "4544-3"
+      ],
+      "PLATELETS": [
+        "777-3"
+      ],
+      "MCV": [
+        "787-2"
+      ],
+      "MCH": [
+        "785-6"
+      ],
+      "MCHC": [
+        "786-4"
+      ],
+      "RDW": [
+        "788-0"
+      ],
+      "MPV": [
+        "32623-1"
+      ],
+      "GLUCOSE": [
+        "2345-7",
+        "14749-6",
+        "1558-6"
+      ],
+      "ESTIMATED_AVERAGE_GLUCOSE": [
+        "27353-2"
+      ],
+      "CALCIUM": [
+        "17861-6",
+        "2000-8",
+        "17862-4",
+        "6874-2",
+        "14637-3",
+        "18488-7",
+        "25362-5"
+      ],
+      "URINE_VOLUME": [
+        "3167-4",
+        "3168-2"
+      ],
+      "SODIUM": [
+        "2951-2"
+      ],
+      "POTASSIUM": [
+        "2823-3"
+      ],
+      "UREA": [
+        "3091-6",
+        "22664-7"
+      ],
+      "FERRITIN": [
+        "2276-4",
+        "14723-1"
+      ],
+      "ALBUMIN": [
+        "1751-7",
+        "14957-5"
+      ],
+      "ALT": [
+        "1742-6"
+      ],
+      "AST": [
+        "1920-8"
+      ],
+      "GGT": [
+        "2324-2"
+      ],
+      "IRON": [
+        "2498-4"
+      ],
+      "URATE": [
+        "3084-1"
+      ],
+      "EGFR": [
+        "62238-1",
+        "98979-8"
+      ],
+      "URINE_CULTURE": [
+        "630-4"
+      ],
+      "URINALYSIS": [
+        "24356-8"
+      ],
+      "CBC": [
+        "57021-8"
+      ]
+    },
+    "excluded_mislabeled_CJK_aliases": 2,
+    "limitations": "Starter coverage only. Alias candidates require source context and human review. No approved reusable clinical mappings shipped."
+  }
+}

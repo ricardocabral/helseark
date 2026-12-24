@@ -136,7 +136,12 @@ if getattr(p,'trustedContextSha256',None):
     (root.parent/(root.name+'-host-authority.json')).write_bytes(encode_json({'trustedContextSha256':p.trustedContextSha256,'personId':p.personId,'taskId':p.taskId,'base':document(p.base)}))
 (root/'selection.json').write_bytes(encode_json({'personId':c.personId,'vault':str(v.root),'context':str(p.path)}))
 '''
-    env={**os.environ,'PYTHONPATH':str(source/'src'),'PYTHONDONTWRITEBYTECODE':'1'}
+    experimental_src = source / 'experimental/src'
+    source_paths = [experimental_src, source / 'skills/helseark/scripts']
+    if not experimental_src.is_dir():
+        source_paths = [source / 'src']  # Historical evaluation checkouts.
+    env = {**os.environ, 'PYTHONPATH': os.pathsep.join(map(str, source_paths)),
+           'PYTHONDONTWRITEBYTECODE': '1'}
     subprocess.run([sys.executable,'-c',driver,str(source),str(out),str(ROOT/'tests/fixtures/synthetic/agent-workflows/report.txt'),'authorized' if authorize_original_source else 'narrow'],env=env,cwd=out.parent,check=True)
     fixtures=ROOT/'tests/fixtures/synthetic/agent-workflows'
     shutil.copytree(fixtures,out/'scenarios')

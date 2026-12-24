@@ -1,6 +1,6 @@
 # Contributor instructions
 
-Current delivery is [Helseark's agent instructions, schemas and examples](README.md),
+Current delivery is [Helseark's agent instructions, portable tools, schemas and examples](README.md),
 governed by [SCOPE.md](SCOPE.md). Prior application plans do not authorize restarting
 deferred work. Keep the experimental CLI and legacy agent-kit intact; they are
 optional, not prerequisites for organizing records with an agent. Internal plans
@@ -12,10 +12,13 @@ are historical context where they conflict with the approved scope.
 - Workers use separate branches/worktrees. Preserve other sessions' changes. Do not amend or rewrite commits.
 - Implement the assigned plan task completely, including behavioral tests and its documentation. Report limitations honestly.
 - Use synthetic fixtures only. Preserve exact decimal precision, patient isolation, immutable accepted history, offline operation, and mandatory human review.
-- The shipped `vocabulary/` contains authorized terminology, not patient fixtures.
+- Keep the skill self-contained under `skills/helseark/`. Test a clean copy
+  without repository access. The shipped `skills/helseark/vocabulary/` contains authorized terminology, not patient fixtures.
   Preserve upstream fields/notices and source provenance. Alias retrieval never
   establishes clinical equivalence or human approval; normal lookup remains offline.
-- Default checks cover schemas, agent instructions and the invented example.
+- Keep portable scripts independent of the transactional runtime in
+  `experimental/`. Default checks cover schemas, portable scripts, terminology,
+  agent instructions and invented examples.
   Run focused checks locally; the optional experimental CLI suite runs remotely
   through manual dispatch only when explicitly requested. Schema and example
   checks do not qualify CLI behavior or distributions.

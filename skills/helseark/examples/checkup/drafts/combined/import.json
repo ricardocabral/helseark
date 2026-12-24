@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "personId": "55555555-5555-4555-8555-555555555555",
+  "sourceUrl": "../../sources/checkup.txt",
+  "sourceSha256": "5d88be511967c81e8b42fad05d420db7ea913ddfe2fe14957676494e0f9a26fd",
+  "mediaType": "text/plain",
+  "extraction": "manual",
+  "pages": [],
+  "issues": [
+    "The unlabelled image is retained without structured findings or an attributed view."
+  ],
+  "additionalSources": [
+    {
+      "sourceUrl": "../../sources/renal-still.png",
+      "sourceSha256": "04b8a9ab76083ce3aae73472033af0f569167510af2383afc46546a704748a87"
+    },
+    {
+      "sourceUrl": "../../sources/unlabelled-frame.png",
+      "sourceSha256": "837f16b835742c308b50efb74ca3ae11e6f2b5fd64621268e01e2c128cf3d310"
+    }
+  ]
+}

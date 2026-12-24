@@ -284,6 +284,71 @@ def test_native_shapes_are_never_numeric_coercions(clinical_candidate,tmp_path,v
         assert row.valueType==key and encode_json(row.value)==encode_json(value[key])
 
 
+def test_panel_filters_match_code_paths_and_keep_the_full_row(clinical_candidate, tmp_path, capsysbinary):
+    from helseark.cli import main
+
+    observations, _, Filter = api()
+    vault, candidate = clinical_candidate
+    entry = copy.deepcopy(candidate.bundle['entry'][0])
+    panel = entry['resource']
+    panel.pop('valueQuantity')
+    lab_system = 'urn:synthetic:lab'
+    alternate_system = 'urn:synthetic:alternate'
+    panel['code'] = {'text': 'Synthetic panel', 'coding': [{'system': lab_system, 'code': 'panel'}]}
+    panel['component'] = [
+        {
+            'code': {'text': 'First synthetic result', 'coding': [
+                {'system': lab_system, 'code': 'first'},
+                {'system': alternate_system, 'code': 'alt-first'},
+            ]},
+            'valueQuantity': {'value': Decimal('1.200'), 'comparator': '<', 'unit': 'mg/L'},
+            'referenceRange': [{'text': 'First source range'}],
+        },
+        {
+            'code': {'text': 'Second synthetic result', 'coding': [{'system': lab_system, 'code': 'second'}]},
+            'valueQuantity': {'value': Decimal('0.050'), 'unit': 'mg/dL'},
+            'referenceRange': [{'text': 'Second source range'}],
+        },
+    ]
+    enrich(vault, candidate, [entry])
+    accept_fixture(vault, candidate, tmp_path)
+
+    unfiltered, = observations(vault, candidate.personId, Filter())
+    matching_filters = [
+        (Filter(exactSourceLabel='First synthetic result'), ('/component/0/code',)),
+        (Filter(code='second'), ('/component/1/code',)),
+        (Filter(codeSystem=alternate_system), ('/component/0/code',)),
+        (Filter(exactSourceLabel='First synthetic result', codeSystem=alternate_system, code='alt-first'),
+         ('/component/0/code',)),
+        (Filter(exactSourceLabel='Synthetic panel', code='panel'), ('/code',)),
+        (Filter(codeSystem=lab_system), ('/code', '/component/0/code', '/component/1/code')),
+    ]
+    for filters, paths in matching_filters:
+        row, = observations(vault, candidate.personId, filters)
+        assert row == replace(unfiltered, matchedCodePaths=paths)
+    assert unfiltered.matchedCodePaths == ()
+    assert unfiltered.resourceRef.id == OBS and unfiltered.sourceRefs
+    assert unfiltered.value is None
+    assert encode_json(unfiltered.component) == encode_json(panel['component'])
+
+    nonmatching_filters = [
+        Filter(exactSourceLabel='first synthetic result'),
+        Filter(exactSourceLabel='Synthetic panel', code='first'),
+        Filter(exactSourceLabel='Second synthetic result', code='first'),
+        Filter(codeSystem=alternate_system, code='first'),
+        Filter(codeSystem=alternate_system, code='second'),
+        Filter(code='first', toDate='2000'),
+    ]
+    for filters in nonmatching_filters:
+        assert list(observations(vault, candidate.personId, filters)) == []
+
+    assert main(['--vault', str(vault.root), 'observations', '--person', candidate.personId,
+                 '--label', 'First synthetic result', '--json']) == 0
+    cli_row, = decode_json(capsysbinary.readouterr().out)
+    assert cli_row['matchedCodePaths'] == ['/component/0/code']
+    assert encode_json(cli_row['component']) == encode_json(panel['component'])
+
+
 def test_fractional_instants_use_exact_boundaries(clinical_candidate,tmp_path):
     obs,_,Filter=api()
     v,c=clinical_candidate

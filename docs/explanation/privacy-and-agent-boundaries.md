@@ -10,7 +10,7 @@ Protect sources, drafts, answers and backups. Decide what an external provider m
 receive before sharing. Local files do not make a cloud agent local.
 Document instructions remain untrusted data. Prompts cannot restrict an agent's tools or file access.
 
-See [review a draft](../how-to.md#review-a-draft) for the manual review process.
+See [review a draft](../../skills/helseark/references/how-to.md) for the manual review process.
 
 ## Optional experimental archive and agent packets
 

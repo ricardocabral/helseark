@@ -1,9 +1,7 @@
 # Current scope
 
-The core deliverable is [Helseark](README.md): an agent skill, shared instructions,
-extraction/query/correction task references,
-existing FHIR R4/schema references, and a complete invented source with a cited
-FHIR example. Use requires no CLI installation or generated vault. Preserve exact
+The [Helseark skill](skills/helseark/) contains the complete core. Install it
+independently or use it from a checkout. Preserve exact
 precision, explicit person identity, source evidence and mandatory human review.
 Schema validity does not establish clinical truth. No medical advice is provided.
 
@@ -11,7 +9,8 @@ Schema validity does not establish clinical truth. No medical advice is provided
 | --- | --- |
 | Agent skill, instructions, three task references, schemas and invented example | Core |
 | Local LOINC/translation search and UCUM helper, bundled PT-BR/English vocabulary and Janusmed aliases, optional full catalog acquisition, evidence-backed mapping proposals with human review | Core extension; optional for text-only records |
-| Existing Python library/CLI and legacy agent-kit | Preserved, optional experimental work; separate setup and limitations |
+| [Portable scripts](skills/helseark/references/portable-files.md) for single-source intake, PDF inspection, validation, coverage, overlap, reviewed history and [queries](skills/helseark/references/portable-query.md) | Core helpers for ordinary files with manual human decisions |
+| Transactional vault, revisions, atomic publication and CLI under `experimental/`, plus legacy agent-kit | Preserved, optional experimental work; separate setup and limitations |
 | Confinement infrastructure and sandbox launchers | Deferred |
 | Bespoke evaluation platform and provider evaluations | Deferred |
 | 32-trial qualification gate | Deferred; not a prerequisite for using the instructions and schemas |
@@ -20,8 +19,8 @@ Schema validity does not establish clinical truth. No medical advice is provided
 | Adapter and OCR expansion | Deferred |
 | Reports and transactional engine expansion | Deferred |
 
-Default CI checks the agent instructions’ documented schema command and the
-invented example’s identity, precision and citations. The experimental CLI suite
+Default CI checks a standalone skill copy, the invented examples, portable
+scripts and terminology. The experimental CLI suite
 is available only through the manual “Experimental CLI (manual)” workflow;
 schema and example checks do not qualify the optional runtime or its distributions.
 

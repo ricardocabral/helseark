@@ -5,13 +5,15 @@
 | Path | Purpose |
 | --- | --- |
 | `skills/helseark/SKILL.md` | User-facing agent workflow for profiles, imports, queries and corrections |
-| `instructions.md`, `prompts/` | Agent instructions and extraction/query/correction prompts |
-| `examples/` | Complete invented source, FHIR Bundle and citations |
-| `docs/tutorial.md`, `docs/how-to.md`, `docs/schemas.md` | User walkthrough, task guide and schema reference |
+| `skills/helseark/instructions.md`, `prompts/`, `references/` | Shared rules, task prompts and guides shipped in the skill |
+| `skills/helseark/examples/` | Invented sources, FHIR Bundles and citations |
+| `skills/helseark/schemas/`, `skills/helseark/definitions/` | Portable contracts and pinned files used by the standalone skill |
+| `skills/helseark/scripts/` | [Portable tools](../../skills/helseark/references/portable-files.md) for plain files — `inspect_pdf.py`, `import.py`, `validate.py`, `coverage.py`, `duplicates.py`, `history.py` and `query.py` |
+| `skills/helseark/scripts/clinical_tokens.py`, `pdf_quality.py` | Shared standard-library checks for clinical quotes and PDF text |
 | `skills/helseark/scripts/terminology.py` | Standalone local terminology helper; separate from the experimental runtime |
-| `vocabulary/` | Pinned bilingual starter definitions, authorized retrieval aliases and notices; no clinical records |
+| `skills/helseark/vocabulary/` | Pinned bilingual starter definitions, authorized retrieval aliases and notices; no clinical records |
 | `skills/helseark/scripts/loinc_download.py` | Explicit authenticated acquisition with local credential entry; never used by offline search/check |
-| `src/helseark/` | Optional experimental Python library and CLI; adapters live in `adapters/` |
+| `experimental/src/helseark/` | Optional Python library and CLI for transactional vaults, explicit review and atomic publication |
 | `tests/` | Behavioral tests and installed-package qualifications |
 | `tests/fixtures/synthetic/` | Invented health data only |
 | `schemas/`, `profiles/` | Versioned local contracts and FHIR constraints |
@@ -25,9 +27,17 @@
 Root [AGENTS.md](../../AGENTS.md) governs repository contributors; `CLAUDE.md`
 imports it. For organizing personal records, use the
 [Helseark skill](../../skills/helseark/SKILL.md) and its
-[shared instructions](../../instructions.md).
+[shared instructions](../../skills/helseark/instructions.md).
 The separate [legacy agent-kit](../../agent-kit/README.md) applies only to
 experimental runtime vaults and packets. Its entry point is not required by the skill.
+
+The Skills CLI distributes only `skills/helseark/`. Keep imports and local links
+inside that directory. Run the commands in its references from the skill root.
+The root license, FHIR R4 schema and notices, and evidence schema remain the
+authoritative files at the paths used by the archive distribution. When those
+files change, refresh their exact copies inside the skill. The
+[distribution tests](../../tests/test_portable_distribution.py) check the
+copies and exercise the skill in an isolated directory.
 
 ## Python style and boundaries
 
@@ -69,6 +79,11 @@ See [privacy boundaries](../explanation/privacy-and-agent-boundaries.md).
 
 ### Additional rules for the experimental runtime
 
+The repository root remains the build and install entry point. The distribution
+ships the shared `clinical_tokens` and `pdf_quality` modules along with the CLI.
+Use both `experimental/src` and `skills/helseark/scripts` on `PYTHONPATH` for
+subprocess tests that intentionally import the source checkout.
+
 Runtime changes must use the existing exact-decimal serializer, preserve retained
 hashes and bind reviews to prepared bytes and the archive base. The runtime's
 path/symlink checks, resource limits and pinned-definition integrity remain
@@ -82,16 +97,19 @@ Test observable contracts with invented cases. Include wrong-person, stale revie
 precision, corruption and offline failure cases where the change touches them.
 Use `tmp_path`/temporary directories and subprocesses for real process boundaries.
 A source-text assertion is not proof of behavior. Do not weaken tests to hide a
-regression. Default CI runs the documented schema command and `tests/test_examples.py`
-against the actual invented source, FHIR and evidence files, plus focused
-`test_terminology*.py` helper/example checks. Terminology tests use tiny synthetic
-packages and the shipped vocabulary; acquisition tests use synthetic HTTPS
-responses without an account. They exercise offline lookup, corruption and ambiguity behavior; they do
-not establish clinical equivalence. Catalog pins and evidence are supporting
-materials, never a second editable clinical store. Use the commands in
-[CONTRIBUTING.md](../../CONTRIBUTING.md); these need only the existing schema
-dependencies, with no project installation, PDF extra or vault. Keep new example
-checks small and specific; they do not prove clinical truth or human acceptance.
+regression. Default CI runs `tests/test_examples.py`
+against the actual invented source, FHIR and evidence files. It also runs
+`test_portable*.py` and `test_terminology*.py`. Portable PDF tests use local
+Poppler tools (`pdfinfo`, `pdftotext`, `pdfimages`) and synthetic PDFs.
+Terminology tests use synthetic packages and the shipped vocabulary.
+Acquisition tests use synthetic HTTPS responses without an account.
+These checks cover offline lookup, corruption and ambiguity. Catalog pins
+and evidence support review. They cannot establish clinical equivalence.
+
+Use the commands in [CONTRIBUTING.md](../../CONTRIBUTING.md). They need
+the schema dependencies and Poppler for PDF tests. No project installation,
+PDF extra or vault is required. Keep new example checks small and specific.
+They cannot prove clinical truth or human acceptance.
 
 Run focused tests locally. The preserved experimental application suites run
 remotely through “Experimental CLI (manual)” only when explicitly requested.

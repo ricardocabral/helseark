@@ -201,6 +201,28 @@ def test_accepted_resource_tamper_detected(tmp_path):
         open_vault(vault.root)
 
 
+def test_installed_package_ignores_unrelated_library_lock(tmp_path):
+    import helseark
+
+    library = tmp_path / "lib"
+    (library / "definitions").mkdir(parents=True)
+    (library / "definitions/lock.json").write_text("{}")
+    site = library / "python3.12/site-packages"
+    shutil.copytree(Path(helseark.__file__).parent, site / "helseark")
+    script = """
+from pathlib import Path
+import sys
+import sysconfig
+from helseark import archive
+
+assert Path(archive.__file__).is_relative_to(sys.argv[1])
+assert archive._bundled_root() == Path(sysconfig.get_path("data")) / "share/helseark"
+"""
+    result = subprocess.run([sys.executable, "-c", script, str(site)], cwd=tmp_path,
+                            env={**os.environ, "PYTHONPATH": str(site)}, capture_output=True)
+    assert result.returncode == 0, result.stderr
+
+
 def test_definition_tamper_and_unknown_vault_fields(tmp_path):
     vault = init_vault(tmp_path / "vault")
     schema = vault.root / "definitions/schemas/0.1.0/review.schema.json"
