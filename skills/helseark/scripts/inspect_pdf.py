@@ -42,7 +42,7 @@ def poppler(command: list[str], path: Path) -> str:
     return output.decode('utf-8')
 
 
-def inspect_pdf(path: Path) -> dict:
+def read_pdf(path: Path) -> tuple[dict, list[str]]:
     path = safe(path)
     source = read_bytes(path, MAX_SOURCE)
     require(source.startswith(b'%PDF-'), 'EXPECTED_PDF')
@@ -65,7 +65,11 @@ def inspect_pdf(path: Path) -> dict:
         pages.append({'page': i, 'quality': quality(text, i in images),
                       'rotation': rotations[i], 'characters': len(text.strip())})
     require(sha256(read_bytes(path, MAX_SOURCE)) == sha256(source), 'SOURCE_CHANGED')
-    return {'sourceSha256': sha256(source), 'pages': pages, 'humanReviewRequired': True}
+    return {'sourceSha256': sha256(source), 'pages': pages, 'humanReviewRequired': True}, texts
+
+
+def inspect_pdf(path: Path) -> dict:
+    return read_pdf(path)[0]
 
 
 def main() -> int:

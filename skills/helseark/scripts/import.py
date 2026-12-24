@@ -3,11 +3,11 @@ import argparse
 import os
 from pathlib import Path
 import re
-from subprocess import TimeoutExpired
+import subprocess
 from uuid import uuid4
 
-from inspect_pdf import inspect_pdf
-from portable import (MAX_SOURCE, ROOT, Invalid, profile, read_bytes, render, require,
+from inspect_pdf import read_pdf
+from portable import (MAX_JSON, MAX_SOURCE, ROOT, Invalid, profile, read_bytes, render, require,
                       safe, schema, sha256)
 
 MEDIA = {'.pdf': 'application/pdf', '.txt': 'text/plain', '.csv': 'text/csv',
@@ -19,7 +19,21 @@ def new_file(path: Path, data: bytes) -> None:
         stream.write(data)
 
 
-def start(source: Path, root: Path, person: str, name: str) -> dict:
+def page_artifact(report: dict, texts: list[str]) -> bytes:
+    info = subprocess.run(['pdftotext', '-v'], capture_output=True, timeout=5, check=True)
+    version = re.search(rb'pdftotext version (\S+)', info.stderr)
+    require(version, 'PDF_VERSION_UNKNOWN')
+    extraction = dict(provenanceVersion='1', status='known', method='layout -enc UTF-8',
+                      tool='pdftotext', version=version[1].decode('ascii'), model=None, preprocessing=[])
+    pages = [dict(page=p['page'], rotation=p['rotation'], text=text)
+             for p, text in zip(report['pages'], texts, strict=True)]
+    artifact = dict(sourceSha256=report['sourceSha256'], extraction=extraction, pages=pages)
+    data = (render(artifact) + '\n').encode()
+    require(len(data) <= MAX_JSON, 'PDF_OUTPUT_LIMIT')
+    return data
+
+
+def start(source: Path, root: Path, person: str, name: str, retain_pages: bool = False) -> dict:
     root = safe(root)
     require(not root.resolve().is_relative_to(ROOT), 'PRIVATE_FOLDER_REQUIRED')
     patient = profile(root, person)
@@ -35,8 +49,12 @@ def start(source: Path, root: Path, person: str, name: str) -> dict:
     url = '../../sources/' + original.name
     manifest = dict(version=1, personId=person, sourceUrl=url, sourceSha256=digest,
                     mediaType=MEDIA[ext], extraction='manual', pages=[], issues=[])
+    artifact = None
+    require(not retain_pages or ext == '.pdf', 'EXPECTED_PDF')
     if ext == '.pdf':
-        report = inspect_pdf(source)
+        report, texts = read_pdf(source)
+        if retain_pages:
+            artifact = page_artifact(report, texts)
         require(report['sourceSha256'] == digest, 'SOURCE_CHANGED')
         manifest.update(extraction='Poppler layout inspection',
                         pages=[dict(page=p['page'], quality=p['quality'], coverage='pending')
@@ -61,8 +79,12 @@ def start(source: Path, root: Path, person: str, name: str) -> dict:
     new_file(draft / 'evidence.md', b'# Citations pending\n\nAdd source, page/row, exact quote and target fields.\n')
     new_file(draft / 'review.md', b'# Unreviewed draft\n\nVerify source identity, page coverage and every field. '
                                   b'No clinical facts have been extracted by this tool.\n')
-    return {'draft': name, 'pages': len(manifest['pages']), 'clinicalFactsExtracted': 0,
-            'humanReviewRequired': True}
+    result = {'draft': name, 'pages': len(manifest['pages']), 'clinicalFactsExtracted': 0,
+              'humanReviewRequired': True}
+    if artifact:
+        new_file(draft / 'pages.json', artifact)
+        result['extractionSha256'] = sha256(artifact)
+    return result
 
 
 def main() -> int:
@@ -71,10 +93,12 @@ def main() -> int:
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--person', required=True)
     parser.add_argument('--name', required=True)
+    parser.add_argument('--retain-pages', action='store_true',
+                        help='Keep extracted PDF text in a private pages.json for citation checks.')
     args = parser.parse_args()
     try:
-        print(render(start(args.source, args.root, args.person, args.name)))
-    except (ValueError, OSError, IndexError, TimeoutExpired) as exc:
+        print(render(start(args.source, args.root, args.person, args.name, args.retain_pages)))
+    except (ValueError, OSError, IndexError, subprocess.SubprocessError) as exc:
         print(render({'error': str(exc) if isinstance(exc, Invalid) else 'IMPORT_FAILED'}))
         return 2
     return 0

@@ -33,6 +33,7 @@ def history(records: Path, person: str) -> tuple[dict[str, Record], dict[str, st
         require(decision['files'] == inventory(folder), 'REVIEWED_BYTES_CHANGED')
         record = load_record(folder, person)
         warnings = validate(record)
+        require('DRAFT_SCAFFOLD' not in warnings, 'DRAFT_SCAFFOLD')
         require('PAGE_PENDING' not in warnings, 'PENDING_COVERAGE')
         require('UNBOUND_SOURCE' not in warnings, 'UNBOUND_SOURCE')
         reviewed[folder.name] = record

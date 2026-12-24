@@ -12,6 +12,9 @@ SCRIPTS = ROOT / 'skills/helseark/scripts'
 sys.path.insert(0, str(SCRIPTS))
 from inspect_pdf import inspect_pdf
 from pdf_quality import quality
+from history import current, inventory
+from portable import Invalid, load_record, read_json, sha256
+from validate import validate
 
 PDF = ROOT / 'tests/fixtures/synthetic'
 PERSON = '11111111-1111-4111-8111-111111111111'
@@ -25,9 +28,9 @@ class IntakeTests(unittest.TestCase):
         self.root = Path(temp.name).resolve()
         shutil.copyfile(ROOT / 'examples/profile.fhir.json', self.root / 'profile.fhir.json')
 
-    def run_import(self, source, name='sample', person=PERSON):
+    def run_import(self, source, name='sample', person=PERSON, flags=()):
         result = subprocess.run([sys.executable, str(SCRIPTS / 'import.py'), str(source),
-                                 '--root', str(self.root), '--name', name, '--person', person],
+                                 '--root', str(self.root), '--name', name, '--person', person, *flags],
                                 cwd=self.root, capture_output=True)
         self.assertFalse(result.stderr, result.stderr)
         return result.returncode, json.loads(result.stdout)
@@ -61,12 +64,55 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(rc, 0, summary)
         self.assertEqual(summary['clinicalFactsExtracted'], 0)
         draft = self.root / 'drafts/sample'
+        self.assertFalse((draft / 'pages.json').exists())
         manifest = json.loads((draft / 'import.json').read_bytes())
         self.assertEqual([(p['page'], p['coverage']) for p in manifest['pages']], [(1, 'pending'), (2, 'pending')])
         bundle = json.loads((draft / 'bundle.fhir.json').read_bytes())
         self.assertEqual(bundle['entry'][0]['resource']['id'], PERSON)
         self.assertEqual((draft / manifest['sourceUrl']).read_bytes(), source.read_bytes())
         self.assertEqual(list((self.root / 'records').iterdir()), [])
+
+    @unittest.skipUnless(POPPLER, 'Local Poppler tools required')
+    def test_private_page_citation_round_trip(self):
+        source = PDF / 'lab-text.pdf'
+        rc, summary = self.run_import(source, flags=['--retain-pages'])
+        self.assertEqual(rc, 0, summary)
+        self.assertNotIn('Analyte', json.dumps([summary, inspect_pdf(source)]))
+        draft = self.root / 'drafts/sample'
+        path = draft / 'pages.json'
+        self.assertEqual(summary['extractionSha256'], sha256(path.read_bytes()))
+        self.assertEqual(path.stat().st_mode & 0o077, 0)
+        artifact = read_json(path)
+        doc = read_json(draft / 'bundle.fhir.json')['entry'][1]['resource']
+        ref = 'DocumentReference/' + doc['id']
+        item = dict(kind='source', sourceDocument=ref, sourceSha256=sha256(source.read_bytes()),
+                    quote='SYNTHETIC - NOT A REAL REPORT', extraction=artifact['extraction'],
+                    locator=dict(kind='pdf-page', page=1, pageRotationApplied=0,
+                                 coordinateSpace='displayed-cropbox-top-left-normalized',
+                                 extractionSha256=summary['extractionSha256']),
+                    target=dict(reference=ref, pointers=['/description']))
+        bundle = read_json(draft / 'bundle.fhir.json')
+        bundle['entry'][1]['resource']['description'] = item['quote']
+        (draft / 'bundle.fhir.json').write_text(json.dumps(bundle))
+        (draft / 'evidence.json').write_text(json.dumps(dict(contractVersion='0.1.0', personId=PERSON,
+                                                            entries=[item])))
+        record = load_record(draft, PERSON)
+        self.assertNotIn('PDF_QUOTE_UNCHECKED', validate(record))
+        path.write_bytes(path.read_bytes() + b' ')
+        with self.assertRaisesRegex(Invalid, 'PDF_EVIDENCE_MISMATCH'):
+            validate(record)
+
+    def test_scaffold_cannot_enter_current_history(self):
+        source = ROOT / 'examples/sources/source.csv'
+        self.assertEqual(self.run_import(source, flags=['--retain-pages'])[0], 2)
+        self.assertEqual(self.run_import(source)[0], 0)
+        folder = self.root / 'records/sample'
+        shutil.copytree(self.root / 'drafts/sample', folder)
+        decision = dict(version=1, record='sample', personId=PERSON, date='2026-01-01',
+                        reviewer='Synthetic', files=inventory(folder), decision='approved', concerns=[])
+        (folder / 'acceptance.json').write_text(json.dumps(decision))
+        with self.assertRaisesRegex(Invalid, 'DRAFT_SCAFFOLD'):
+            current(folder.parent, PERSON)
 
     def test_person_collision_and_repeat_retention(self):
         source = ROOT / 'examples/sources/source.csv'

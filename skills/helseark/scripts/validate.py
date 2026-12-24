@@ -173,6 +173,8 @@ def check_locator(item: dict, path: Path, record: Record, warnings: set, cache: 
         digest, artifact = cache[pages]
         require(isinstance(artifact, dict) and isinstance(artifact.get('pages'), list)
                 and loc['page'] <= len(artifact['pages']), 'PDF_EVIDENCE_MISMATCH')
+        if 'extraction' in artifact:
+            require(artifact['extraction'] == item['extraction'], 'PDF_PROVENANCE_MISMATCH')
         page = artifact['pages'][loc['page'] - 1]
         require(digest == loc['extractionSha256'] and artifact.get('sourceSha256') == item['sourceSha256']
                 and isinstance(page, dict) and page.get('page') == loc['page']
@@ -247,7 +249,10 @@ def validate(record: Record) -> list[str]:
     for resource in record.resources.values():
         check_resource(resource, record)
     for filename in ('evidence.md', 'review.md'):
-        require(read_bytes(record.directory / filename).strip(), 'EMPTY_NOTE')
+        note = read_bytes(record.directory / filename).strip()
+        require(note, 'EMPTY_NOTE')
+        if note.startswith((b'# Citations pending', b'# Unreviewed draft')):
+            warnings.add('DRAFT_SCAFFOLD')
     files = sources(record, warnings)
     check_evidence(record, files, warnings)
     return sorted(warnings)
