@@ -1,0 +1,39 @@
+Invented checkup packet SYNTH-CHECKUP-01
+Person: Morgan Example
+Local person ID: 55555555-5555-4555-8555-555555555555
+This packet and its attachments are invented.
+
+Checkup laboratory report | Final | Current result date 2026-04-18
+Blood differential: Neutrophils 3.40 10*3/uL; Neutrophils (%) 54.0 %.
+24-hour urine | Collected 2026-04-17T07:00:00-03:00 to 2026-04-18T07:00:00-03:00 | Duration 24 h | Total volume 1650 mL
+24-hour urine albumin: <3.00 mg/24 h.
+Spot urine sediment: Erythrocytes 2–4 /HPF; Bacteria rare.
+Plasma renin activity: 1.20 ng/mL/h. Collection position not recorded. Supine 0.20–1.60 ng/mL/h; upright 0.50–4.00 ng/mL/h.
+Serology: Rubella IgG index 0.320 index; lab interpretation Non-reactive.
+Lipids: Total cholesterol 196.00 mg/dL; HDL cholesterol 54.00 mg/dL; calculated non-HDL cholesterol (total minus HDL) 142.00 mg/dL.
+Historical blood differential | Final | 2025-10 | Neutrophils 3.10 10*3/uL.
+
+Renal ultrasound | Final | Exam date 2026-04-18
+Kidney length: Right kidney 10.40 cm; Left kidney 10.10 cm.
+Conclusion: No collecting system dilatation was reported.
+Still image capture completed: renal-still.png (Right kidney length view).
+Second image supplied: unlabelled-frame.png (no view, scale or finding supplied).
+
+Treadmill stress test | Final | Exam date 2026-04-18
+Peak effort: Heart rate 158 /min; Workload 9.0 MET.
+Recovery: Time since exercise ended 1 min; Heart rate 121 /min.
+Recovery: Time since exercise ended 3 min; Heart rate 101 /min.
+
+Spirometry | Final | Exam date 2026-04-18
+Baseline spirometry: FEV1 2.680 L; FVC 3.420 L; FEV1/FVC 78.4 %; FEV1 (% predicted) 95.0 %.
+
+Body composition | Final | Exam date 2026-04-18
+Body composition by bioelectrical impedance: Body mass 72.40 kg; Body fat 24.0 %.
+
+Intake questionnaire | Completed by Morgan Example | 2026-04-18
+Question: Do you use tobacco currently? Answer: No.
+Question: Weekly exercise as reported? Answer: Walks to work most days.
+Family history section completed | 2026-04-18 | Morgan Example reports that a sibling has asthma.
+
+Communication completed | 2026-04-18 | From: Casey Example, clinician
+Recommendation communicated: Bring the previous spirometry report to the next visit.

@@ -1,0 +1,417 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-555555555555",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "55555555-5555-4555-8555-555555555555",
+        "identifier": [{"value":"55555555-5555-4555-8555-555555555555"}],
+        "name": [{"text":"Morgan Example"}]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000001",
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "55555555-5555-4555-8555-000000000001",
+        "status": "current",
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "description": "Invented checkup packet SYNTH-CHECKUP-01",
+        "content": [
+          {"attachment":{"contentType":"text/plain","url":"../../sources/checkup.txt"}},
+          {"attachment":{"contentType":"image/png","url":"../../sources/renal-still.png"}},
+          {"attachment":{"contentType":"image/png","url":"../../sources/unlabelled-frame.png"}}
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000002",
+      "resource": {
+        "resourceType": "Specimen",
+        "id": "55555555-5555-4555-8555-000000000002",
+        "type": {"text":"24-hour urine"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "collection": {"collectedPeriod":{"start":"2026-04-17T07:00:00-03:00","end":"2026-04-18T07:00:00-03:00"},"duration":{"value":24,"unit":"h"},"quantity":{"value":1650,"unit":"mL"}}
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000003",
+      "resource": {
+        "resourceType": "Specimen",
+        "id": "55555555-5555-4555-8555-000000000003",
+        "type": {"text":"Spot urine"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"}
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000004",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000004",
+        "status": "final",
+        "code": {"text":"Neutrophils"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "valueQuantity": {"value":3.40,"unit":"10*3/uL"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000005",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000005",
+        "status": "final",
+        "code": {"text":"Neutrophils (%)"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "valueQuantity": {"value":54.0,"unit":"%"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000006",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000006",
+        "status": "final",
+        "code": {"text":"24-hour urine albumin"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "specimen": {"reference":"urn:uuid:55555555-5555-4555-8555-000000000002"},
+        "effectivePeriod": {"start":"2026-04-17T07:00:00-03:00","end":"2026-04-18T07:00:00-03:00"},
+        "valueQuantity": {"value":3.00,"comparator":"<","unit":"mg/24 h"}
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000007",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000007",
+        "status": "final",
+        "code": {"text":"Erythrocytes"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "specimen": {"reference":"urn:uuid:55555555-5555-4555-8555-000000000003"},
+        "valueRange": {"low":{"value":2,"unit":"/HPF"},"high":{"value":4,"unit":"/HPF"}},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000008",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000008",
+        "status": "final",
+        "code": {"text":"Bacteria"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "specimen": {"reference":"urn:uuid:55555555-5555-4555-8555-000000000003"},
+        "valueCodeableConcept": {"text":"rare"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000009",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000009",
+        "status": "final",
+        "code": {"text":"Plasma renin activity"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "referenceRange": [
+          {"low":{"value":0.20,"unit":"ng/mL/h"},"high":{"value":1.60,"unit":"ng/mL/h"},"appliesTo":[{"text":"Supine"}]},
+          {"low":{"value":0.50,"unit":"ng/mL/h"},"high":{"value":4.00,"unit":"ng/mL/h"},"appliesTo":[{"text":"upright"}]}
+        ],
+        "note": [{"text":"Collection position not recorded."}],
+        "valueQuantity": {"value":1.20,"unit":"ng/mL/h"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000010",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000010",
+        "status": "final",
+        "code": {"text":"Rubella IgG index"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "interpretation": [{"text":"Non-reactive"}],
+        "valueQuantity": {"value":0.320,"unit":"index"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000011",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000011",
+        "status": "final",
+        "code": {"text":"Total cholesterol"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "valueQuantity": {"value":196.00,"unit":"mg/dL"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000012",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000012",
+        "status": "final",
+        "code": {"text":"HDL cholesterol"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "valueQuantity": {"value":54.00,"unit":"mg/dL"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000013",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000013",
+        "status": "final",
+        "code": {"text":"calculated non-HDL cholesterol"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "method": {"text":"total minus HDL"},
+        "derivedFrom": [
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000011"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000012"}
+        ],
+        "valueQuantity": {"value":142.00,"unit":"mg/dL"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000014",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000014",
+        "status": "final",
+        "code": {"text":"Neutrophils"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "valueQuantity": {"value":3.10,"unit":"10*3/uL"},
+        "effectiveDateTime": "2025-10"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000015",
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "55555555-5555-4555-8555-000000000015",
+        "status": "final",
+        "code": {"text":"Checkup laboratory report"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "effectiveDateTime": "2026-04-18",
+        "result": [
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000004"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000005"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000006"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000007"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000008"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000009"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000010"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000011"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000012"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000013"}
+        ],
+        "specimen": [
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000002"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000003"}
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000016",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000016",
+        "status": "final",
+        "code": {"text":"Kidney length"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "bodySite": {"text":"Right kidney"},
+        "valueQuantity": {"value":10.40,"unit":"cm"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000017",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000017",
+        "status": "final",
+        "code": {"text":"Kidney length"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "bodySite": {"text":"Left kidney"},
+        "valueQuantity": {"value":10.10,"unit":"cm"},
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000018",
+      "resource": {
+        "resourceType": "Media",
+        "id": "55555555-5555-4555-8555-000000000018",
+        "status": "completed",
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "content": {"contentType":"image/png","url":"../../sources/renal-still.png"}
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000019",
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "55555555-5555-4555-8555-000000000019",
+        "status": "final",
+        "code": {"text":"Renal ultrasound"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "effectiveDateTime": "2026-04-18",
+        "result": [
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000016"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000017"}
+        ],
+        "conclusion": "No collecting system dilatation was reported.",
+        "media": [{"comment":"Right kidney length view","link":{"reference":"urn:uuid:55555555-5555-4555-8555-000000000018"}}]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000020",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000020",
+        "status": "final",
+        "code": {"text":"Peak effort"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "component": [
+          {"code":{"text":"Heart rate"},"valueQuantity":{"value":158,"unit":"/min"}},
+          {"code":{"text":"Workload"},"valueQuantity":{"value":9.0,"unit":"MET"}}
+        ],
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000021",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000021",
+        "status": "final",
+        "code": {"text":"Recovery"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "component": [
+          {"code":{"text":"Time since exercise ended"},"valueQuantity":{"value":1,"unit":"min"}},
+          {"code":{"text":"Heart rate"},"valueQuantity":{"value":121,"unit":"/min"}}
+        ],
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000022",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000022",
+        "status": "final",
+        "code": {"text":"Recovery"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "component": [
+          {"code":{"text":"Time since exercise ended"},"valueQuantity":{"value":3,"unit":"min"}},
+          {"code":{"text":"Heart rate"},"valueQuantity":{"value":101,"unit":"/min"}}
+        ],
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000023",
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "55555555-5555-4555-8555-000000000023",
+        "status": "final",
+        "code": {"text":"Treadmill stress test"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "effectiveDateTime": "2026-04-18",
+        "result": [
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000020"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000021"},
+          {"reference":"urn:uuid:55555555-5555-4555-8555-000000000022"}
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000024",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000024",
+        "status": "final",
+        "code": {"text":"Baseline spirometry"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "component": [
+          {"code":{"text":"FEV1"},"valueQuantity":{"value":2.680,"unit":"L"}},
+          {"code":{"text":"FVC"},"valueQuantity":{"value":3.420,"unit":"L"}},
+          {"code":{"text":"FEV1/FVC"},"valueQuantity":{"value":78.4,"unit":"%"}},
+          {"code":{"text":"FEV1 (% predicted)"},"valueQuantity":{"value":95.0,"unit":"%"}}
+        ],
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000025",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "55555555-5555-4555-8555-000000000025",
+        "status": "final",
+        "code": {"text":"Body composition"},
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "method": {"text":"bioelectrical impedance"},
+        "component": [
+          {"code":{"text":"Body mass"},"valueQuantity":{"value":72.40,"unit":"kg"}},
+          {"code":{"text":"Body fat"},"valueQuantity":{"value":24.0,"unit":"%"}}
+        ],
+        "effectiveDateTime": "2026-04-18"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000026",
+      "resource": {
+        "resourceType": "QuestionnaireResponse",
+        "id": "55555555-5555-4555-8555-000000000026",
+        "status": "completed",
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "source": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "authored": "2026-04-18",
+        "item": [
+          {"linkId":"tobacco","text":"Do you use tobacco currently?","answer":[{"valueBoolean":false}]},
+          {"linkId":"exercise","text":"Weekly exercise as reported?","answer":[{"valueString":"Walks to work most days."}]}
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000027",
+      "resource": {
+        "resourceType": "FamilyMemberHistory",
+        "id": "55555555-5555-4555-8555-000000000027",
+        "status": "completed",
+        "patient": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "date": "2026-04-18",
+        "relationship": {"text":"sibling"},
+        "condition": [{"code":{"text":"asthma"}}],
+        "note": [{"authorReference":{"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},"text":"Morgan Example reports that a sibling has asthma."}]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000028",
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "55555555-5555-4555-8555-000000000028",
+        "name": [{"text":"Casey Example"}]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-4555-8555-000000000029",
+      "resource": {
+        "resourceType": "Communication",
+        "id": "55555555-5555-4555-8555-000000000029",
+        "status": "completed",
+        "subject": {"reference":"urn:uuid:55555555-5555-4555-8555-555555555555"},
+        "sent": "2026-04-18",
+        "sender": {"reference":"urn:uuid:55555555-5555-4555-8555-000000000028"},
+        "payload": [{"contentString":"Bring the previous spirometry report to the next visit."}]
+      }
+    }
+  ]
+}

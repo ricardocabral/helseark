@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "personId": "55555555-5555-4555-8555-555555555555",
+  "sourceUrl": "../../sources/checkup.txt",
+  "sourceSha256": "5d88be511967c81e8b42fad05d420db7ea913ddfe2fe14957676494e0f9a26fd",
+  "mediaType": "text/plain",
+  "extraction": "manual",
+  "pages": [],
+  "issues": ["The unlabelled image is retained without structured findings or an attributed view."]
+}
