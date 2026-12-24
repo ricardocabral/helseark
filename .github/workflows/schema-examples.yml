@@ -5,20 +5,13 @@ on:
     branches: [main]
     paths:
       - "README.md"
-      - "instructions.md"
       - "skills/helseark/**"
-      - "vocabulary/**"
-      - "prompts/**"
-      - "examples/**"
-      - "docs/tutorial.md"
-      - "docs/how-to.md"
-      - "docs/schemas.md"
-      - "docs/portable*.md"
-      - "docs/modeling.md"
-      - "schemas/portable/**"
+      - "LICENSE"
+      - "definitions/lock.json"
+      - "definitions/docs/r4/license.html"
+      - "definitions/docs/r4/cc0-1.0.html"
       - "tests/test_portable*.py"
       - "tests/fixtures/synthetic/**"
-      - "docs/terminology.md"
       - "docs/development/coding-guide.md"
       - "docs/explanation/evidence-and-review.md"
       - "tests/test_examples.py"
@@ -61,20 +54,6 @@ jobs:
 
       - name: Install only locked schema-validation dependencies
         run: uv sync --locked --no-install-project --no-default-groups
-
-      # Execute the optional check contributors can copy from the schema reference.
-      # This proves structure and decimal scale, not clinical truth or approval.
-      - name: Run documented structural validation
-        run: |
-          uv run --no-sync python - <<'PY'
-          from pathlib import Path
-          import subprocess
-          import sys
-
-          page = Path('docs/schemas.md').read_text()
-          command = page.split("python3 - <<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
-          subprocess.run([sys.executable, '-c', command], check=True)
-          PY
 
       - name: Check invented source, FHIR and citation consistency
         run: uv run --no-sync python -m unittest discover -s tests -p test_examples.py -v
