@@ -122,6 +122,20 @@ def observation(candidate):
     return candidate.bundle['entry'][0]['resource']
 
 
+def replace_source_field(vault, candidate, field, text):
+    original = next(e['sourceSha256'] for e in candidate.evidence['entries'] if e['kind'] == 'source')
+    source = decode_json((vault.root / 'people' / candidate.personId / 'assets/sha256' / original / 'blob').read_bytes())
+    source[field] = text
+    digest = asset(vault, candidate.personId, encode_json(source))
+    attachment = candidate.bundle['entry'][1]['resource']['content'][0]['attachment']
+    attachment['url'] = f'assets/sha256/{digest}/blob'
+    for entry in candidate.evidence['entries']:
+        if entry['kind'] == 'source':
+            entry['sourceSha256'] = digest
+            if entry['locator'].get('pointer') == '/' + field:
+                entry['quote'] = text
+
+
 def test_good_candidate_baseline_coverage(good):
     vault, candidate = good
     report = runtime().validate_candidate(vault, candidate)
@@ -837,20 +851,91 @@ def test_final_proposal_reads_source_expansions_exactly(good, tmp_path, token):
 
 def test_decimal_comma_integer_does_not_preserve_declared_scale(good):
     v,c=good
-    original=next(e['sourceSha256'] for e in c.evidence['entries'] if e['kind']=='source')
-    source=decode_json((v.root/'people'/c.personId/'assets/sha256'/original/'blob').read_bytes())
-    source['result']='<1,00 mg/L'
-    digest=asset(v,c.personId,encode_json(source))
-    c.bundle['entry'][1]['resource']['content'][0]['attachment']['url']=f'assets/sha256/{digest}/blob'
-    for e in c.evidence['entries']:
-        if e['kind']=='source':
-            e['sourceSha256']=digest
-            if e['locator'].get('pointer')=='/result': e['quote']=source['result']
+    replace_source_field(v, c, 'result', '<1,00 mg/L')
     e=next(e for e in c.evidence['entries'] if e['target']['pointers']==['/valueQuantity/value'])
     e['transformation']={'rule':'decimal-comma-v1'}
     for value, mismatch in [(Decimal('1.00'),False),(Decimal('1.0'),True),(1,True)]:
         observation(c)['valueQuantity']['value']=value
         assert ('SOURCE_TOKEN_MISMATCH' in codes(v,c))==mismatch
+
+
+@pytest.mark.parametrize('quote,rule,value,mismatch', [
+    ('1.234 /mm³', 'decimal-comma-v1', '1', True),
+    ('1,20 mg/L (2,00 mg/L)', 'decimal-comma-v1', '1.20', True),
+    ('1 234 /mm³', 'decimal-comma-v1', '1', True),
+    ('120/80 mmHg', 'decimal-comma-v1', '120', True),
+    ('125 x10', 'decimal-comma-v1', '125', True),
+    ('1.234 /mm³', 'decimal-comma-grouped-v1', '1234', False),
+    ('1.234,00 /mm³', 'decimal-comma-grouped-v1', '1234.00', False),
+    ('1.234,00 /mm³', 'decimal-comma-grouped-v1', '1234.0', True),
+    ('12.34 /mm³', 'decimal-comma-grouped-v1', '1234', True),
+    ('1.234 /mm³', 'decimal-point-v1', '1.234', False),
+    ('1,20e-2 mg/L', 'decimal-comma-v1', '0.0120', False),
+    ('1,20e-2 mg/L', 'decimal-comma-v1', '0.012', True),
+    ('1,20e mg/L', 'decimal-comma-v1', '1.20', True),
+    ('−1,20E−2 mg/L', 'decimal-comma-v1', '-0.0120', False),
+    ('1,20 × 10⁻² mg/L', 'decimal-comma-v1', '0.0120', False),
+    ('1,20 × 10^3 mg/L', 'decimal-comma-v1', '1200', False),
+    ('125 mg/24h', 'decimal-comma-v1', '125', False),
+    ('125 mL/min/1,73 m²', 'decimal-comma-v1', '125', False),
+])
+def test_numeric_transformation_uses_complete_unambiguous_token(good, quote, rule, value, mismatch):
+    vault, candidate = good
+    replace_source_field(vault, candidate, 'result', quote)
+    entry = next(e for e in candidate.evidence['entries'] if e['target']['pointers'] == ['/valueQuantity/value'])
+    entry['transformation'] = {'rule': rule}
+    observation(candidate)['valueQuantity']['value'] = Decimal(value)
+    result = codes(vault, candidate)
+    assert not {'EVIDENCE_QUOTE_MISMATCH', 'TRANSFORMATION_UNVERIFIED'} & result
+    assert ('SOURCE_TOKEN_MISMATCH' in result) == mismatch
+
+
+@pytest.mark.parametrize('printed,normalized', [('≤', '<='), ('≥', '>=')])
+def test_quantity_transformation_preserves_unicode_comparator(good, printed, normalized):
+    vault, candidate = good
+    replace_source_field(vault, candidate, 'result', f'{printed} 1,200 mm3')
+    entry = next(e for e in candidate.evidence['entries'] if e['target']['pointers'] == ['/valueQuantity/value'])
+    entry['target']['pointers'] = ['/valueQuantity']
+    entry['transformation'] = {'rule': 'decimal-comma-v1'}
+    quantity = observation(candidate)['valueQuantity']
+    quantity.update(value=Decimal('1.200'), comparator=normalized, unit='mm3')
+    assert 'SOURCE_TOKEN_MISMATCH' not in codes(vault, candidate)
+    del quantity['comparator']
+    assert 'SOURCE_TOKEN_MISMATCH' in codes(vault, candidate)
+
+
+def test_numeric_transformation_checks_integer_leaf(good):
+    vault, candidate = good
+    replace_source_field(vault, candidate, 'result', '1.234')
+    result = observation(candidate)
+    del result['valueQuantity']
+    result['valueInteger'] = 1
+    entries = candidate.evidence['entries']
+    entries[:] = [entry for entry in entries
+                  if entry['target']['pointers'] not in (['/valueQuantity/comparator'], ['/valueQuantity/unit'])]
+    entry = next(e for e in entries if e['target']['pointers'] == ['/valueQuantity/value'])
+    entry['target']['pointers'] = ['/valueInteger']
+    entry['transformation'] = {'rule': 'decimal-comma-grouped-v1'}
+    assert 'SOURCE_TOKEN_MISMATCH' in codes(vault, candidate)
+    result['valueInteger'] = 1234
+    assert 'SOURCE_TOKEN_MISMATCH' not in codes(vault, candidate)
+
+
+@pytest.mark.parametrize('quote,review', [
+    ('Coleta: 10/11/2026 às 10:30', True),
+    ('Coleta: 10/11/2026 10:30; emissão: 2026-11-10T13:00:00Z', True),
+    ('Coleta: 2026-11-10 10:30; emissão: 10/11/2026 11:00 -03:00', True),
+    ('Coleta: 2026-11-10 10:30, zona não informada', True),
+    ('Coleta: 2026-11-10 10:30 ZONA desconhecida', True),
+    ('Coleta: 10/11/2026 10:30 -03:00; emissão: 2026-11-10T13:00:00Z', False),
+    ('Coleta: 10/11/2026; emissão: 2026-11-10T13:00:00Z', False),
+])
+def test_source_clock_review_checks_offset_per_timestamp(good, quote, review):
+    vault, candidate = good
+    replace_source_field(vault, candidate, 'date', quote)
+    report = runtime().validate_candidate(vault, persist(candidate))
+    assert not [i for i in report.issues if i.severity == 'error']
+    assert any(i.code == 'DATE_TIMEZONE_UNKNOWN' and i.severity == 'review' for i in report.issues) == review
 
 
 @pytest.mark.parametrize('kind',['text-span','pdf-page'])

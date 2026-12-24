@@ -22,6 +22,7 @@ from typing import Sequence
 from urllib.parse import urldefrag
 from uuid import uuid4
 
+from clinical_tokens import QUANTITY_RULES, has_local_clock, parse_quantity
 from jsonschema import Draft6Validator, Draft202012Validator
 from referencing import Registry, Resource
 from referencing.exceptions import NoSuchResource, Unresolvable
@@ -783,12 +784,13 @@ class _Checks:
                             text = page['text']
                     else:
                         raise ValueError
-                    if isinstance(quote, str) and re.search(r'[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}', quote) and not re.search(r'(?:Z|[+-][0-9]{2}:[0-9]{2})', quote):
-                        self.issue('DATE_TIMEZONE_UNKNOWN', ref=ref, severity='review',
-                                   message='Source clock has no offset; retain its text and review any reduced precision.')
                     if not isinstance(quote, str) or not quote or quote not in text:
                         self.issue('EVIDENCE_QUOTE_MISMATCH', ref=ref)
-                    self.source_token(entry, resource, ref)
+                    else:
+                        if has_local_clock(quote):
+                            self.issue('DATE_TIMEZONE_UNKNOWN', ref=ref, severity='review',
+                                       message='Source clock has no offset; retain its text and review any reduced precision.')
+                        self.source_token(entry, resource, ref)
                 except (KeyError, TypeError, ValueError, IndexError, UnicodeError, csv.Error, ArchiveError):
                     self.issue('EVIDENCE_LOCATOR_INVALID', ref=ref)
         self.family = 'evidence'
@@ -804,26 +806,29 @@ class _Checks:
         transformation = entry.get('transformation')
         if not transformation:
             return
-        if transformation.get('rule') == 'decimal-comma-v1':
-            match = re.search(r'(?P<comparator><=|>=|<|>)?\s*(?P<number>-?[0-9]+(?:,[0-9]+)?)', entry['quote'])
-            if match is None:
-                self.issue('SOURCE_TOKEN_MISMATCH', ref=ref)
-                return
-            number = Decimal(match['number'].replace(',','.'))
-            for pointer in entry['target']['pointers']:
-                target = _pointer(resource, pointer)
-                for suffix, value in _walk(target):
-                    leaf = pointer + suffix
-                    if leaf.endswith('/value') and (type(value) not in (int, Decimal) or value != number or
-                            min(0, Decimal(value).as_tuple().exponent) != number.as_tuple().exponent):
-                        self.issue('SOURCE_TOKEN_MISMATCH', leaf, ref)
-                    if leaf.endswith('/comparator') and value != match['comparator']:
-                        self.issue('SOURCE_TOKEN_MISMATCH', leaf, ref)
-                    if leaf.endswith('/unit') and value != entry['quote'][match.end():].strip():
-                        self.issue('SOURCE_TOKEN_MISMATCH', leaf, ref)
-        else:
+        rule = transformation.get('rule')
+        if rule not in QUANTITY_RULES:
             self.issue('TRANSFORMATION_UNVERIFIED', ref=ref,
                        message='Source transformation is not machine checked; human review required.', severity='review')
+            return
+        token = parse_quantity(entry['quote'], rule)
+        if token is None:
+            self.issue('SOURCE_TOKEN_MISMATCH', ref=ref)
+            return
+        for pointer in entry['target']['pointers']:
+            target = _pointer(resource, pointer)
+            if isinstance(target, dict) and 'value' in target:
+                for field, printed in (('comparator', token.comparator), ('unit', token.unit)):
+                    if printed and field not in target:
+                        self.issue('SOURCE_TOKEN_MISMATCH', f'{pointer}/{field}', ref)
+            for suffix, value in _walk(target):
+                leaf = pointer + suffix
+                if leaf.endswith(('/value', '/valueInteger')) and not token.matches_value(value):
+                    self.issue('SOURCE_TOKEN_MISMATCH', leaf, ref)
+                elif leaf.endswith('/comparator') and value != token.comparator:
+                    self.issue('SOURCE_TOKEN_MISMATCH', leaf, ref)
+                elif leaf.endswith('/unit') and value != token.unit:
+                    self.issue('SOURCE_TOKEN_MISMATCH', leaf, ref)
 
 
 def validate_candidate(vault: Vault, candidate: Candidate) -> ValidationReport:
