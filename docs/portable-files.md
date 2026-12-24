@@ -101,3 +101,50 @@ overwrite existing files. A failed write may leave a retained source or an
 incomplete draft. Inspect those files and use a fresh name to retry. Run
 `validate.py` only after completing the draft. Keep the originals and review any
 overlap even when filenames or hashes differ.
+
+## Review, corrections and overlap
+
+```sh
+python3 "$S/coverage.py" "$PRIVATE/drafts/visit-a" --person "$PERSON"
+python3 "$S/duplicates.py" "$PRIVATE/drafts/visit-a" --records "$PRIVATE/records" --person "$PERSON"
+python3 "$S/history.py" "$PRIVATE/drafts/visit-a" --person "$PERSON" --inventory
+```
+
+Coverage reports outstanding page work, uncoded observations and components,
+and pointers needing manual evidence checks. A missing manifest means unknown
+coverage. A failed reference or read blocks the report. Passing the records
+directory instead of a draft checks all current imports.
+
+The overlap check compares a selected draft against current accepted imports.
+It reports identical source digests and possible repeated or conflicting
+measurements by label or code, original calendar date or period, and literal
+unit. `--compare-pdf` also reads the selected PDFs locally to count overlapping
+printed Brazilian digital signature identifiers. It does not verify signatures.
+Reports may repeat historical results. Compare collection time, sample,
+method, context, stage and report version even if values match. Distinguish
+reprints from retests and corrections. Keep every original, never automatically
+merge, and document the human decision in the review note. A result with no
+date or a different unit may be missed. Zero matches is inconclusive.
+
+Inventory shows hashes for **one draft**, including every file a human must
+review. Complete all pages and review supporting material before a decision.
+Only after explicit approval of these exact files, copy them unchanged to a
+fresh `records/NAME/`. Add a separate `acceptance.json` there following the
+[acceptance schema](../schemas/portable/acceptance.schema.json). Set version
+to 1, personId to the confirmed UUID, record to NAME, decision to approved,
+reviewer to the actual reviewer, date to the decision date (YYYY-MM-DD),
+files to the exact reviewed inventory and concerns to a list of remaining
+concerns. A correction also supplies supersedes (prior directory name) and
+reason. Never add an approval to a draft or manufacture approval from hashes.
+The note records a human assertion and cannot authenticate it.
+
+```sh
+python3 "$S/history.py" "$PRIVATE/records" --person "$PERSON"
+```
+
+The history reader checks all versions including superseded ones, rejects
+conflicting successors, cycles, missing predecessors and changed reviewed
+files. Only current versions participate in ordinary queries. For reproducible
+review, retain a machine-bound source via import.json or evidence.json.
+Historical folders with handwritten acceptance notes remain readable manually.
+Do not upgrade them in place or invent metadata to satisfy this tool.
