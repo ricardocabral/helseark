@@ -2,3 +2,8 @@
 **/definitions/fhir-r4-json-schema/fhir.schema.json binary
 **/definitions/docs/r4/license.html binary
 **/definitions/docs/r4/cc0-1.0.html binary
+
+# The lock and example evidence refer to exact file bytes.
+schemas/0.1.0/evidence.schema.json -text
+skills/helseark/schemas/0.1.0/evidence.schema.json -text
+skills/helseark/examples/**/sources/** -text
