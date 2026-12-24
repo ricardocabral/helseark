@@ -3,9 +3,9 @@
 Start with the selected person's confirmed profile and the retained source.
 Draft a FHIR R4 `Bundle` of type `collection`, cite each clinical fact, and
 record uncertainty for human review. Use one local UUID `fullUrl` per resource
-and use that exact URN for references within the Bundle. Keep source attachment
-paths valid at both the draft and accepted directory depth. The invented checkup
-includes the source, draft Bundle, evidence and review note. [Checkup example](../examples/checkup/README.md)
+and use that exact URN for references within the Bundle. Keep source attachments valid from both the draft and accepted directories.
+See the [invented checkup](../examples/checkup/README.md) for a complete Bundle
+with its sources and review notes.
 
 ## Measurements and laboratory reports
 
@@ -69,8 +69,5 @@ explicit. Preserve who reported it. For a recommendation communicated in a
 source, a `Communication` can retain the wording in `payload` and the speaker
 in `sender`. Create an order or plan only when the source supplies one.
 
-Leave source labels and unit spelling intact. Terminology enrichment requires
-source context, offline evidence and human review. Source statuses such as
-`final` and `completed` describe the original clinical record or event. Human
-approval applies to the exact draft files and is recorded separately.
-[Terminology guide](terminology.md) · [Review a draft](how-to.md#review-a-draft)
+Source statuses such as `final` and `completed` describe the source record or
+event. Record human approval separately.
