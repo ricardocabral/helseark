@@ -1,0 +1,228 @@
+"""Validate a selected portable draft or record locally. No file is modified."""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import re
+from datetime import date
+from functools import cache
+from pathlib import Path
+
+from jsonschema import Draft6Validator
+
+from clinical_tokens import has_local_clock, parse_quantity
+from portable import (MAX_SOURCE, ROOT, Invalid, Record, at, decode, load_record,
+                      read_bytes, read_json, render, require, safe, sha256, source_path, walk)
+
+
+@cache
+def fhir() -> dict:
+    return read_json(ROOT / 'definitions/fhir-r4-json-schema/fhir.schema.json')
+
+
+@cache
+def validator(kind: str):
+    require(kind in fhir()['discriminator']['mapping'], 'UNKNOWN_FHIR_RESOURCE')
+    return Draft6Validator(dict(fhir(), **{'$ref': '#/definitions/' + kind}))
+
+
+def check_resource(resource: dict, record: Record) -> None:
+    kind = resource['resourceType']
+    require(validator(kind).is_valid(resource), 'FHIR_SCHEMA')
+    if kind in ('Observation', 'DiagnosticReport', 'DocumentReference', 'MedicationStatement',
+                'Immunization', 'QuestionnaireResponse', 'FamilyMemberHistory', 'RiskAssessment'):
+        require(resource.get('status'), 'STATUS_REQUIRED')
+    for pointer, obj in walk(resource):
+        key = pointer.rsplit('/', 1)[-1]
+        if isinstance(obj, str) and (key.endswith(('Date', 'DateTime', 'Instant'))
+                                     or key in ('start', 'end', 'issued', 'date', 'recorded', 'authored')):
+            parts = obj.split('T', 1)[0].split('-')
+            try:
+                date(*(int(x) for x in parts + ['1'] * (3 - len(parts))))
+            except (ValueError, TypeError, OverflowError):
+                raise Invalid('INVALID_DATE') from None
+        if not isinstance(obj, dict):
+            continue
+        for stem in ('value', 'effective', 'collected', 'fastingStatus', 'occurrence', 'deceased',
+                     'medication', 'performed', 'onset', 'abatement', 'multipleBirth'):
+            fields = [k for k in obj if k.startswith(stem) and k[len(stem):][:1].isupper()]
+            if stem == 'value' and 'dataAbsentReason' in obj:
+                fields.append('dataAbsentReason')
+            require(len(fields) <= 1, 'CHOICE_CONFLICT')
+        if 'low' in obj or 'high' in obj:
+            lo, hi = obj.get('low', {}), obj.get('high', {})
+            require('comparator' not in lo and 'comparator' not in hi, 'RANGE_COMPARATOR')
+            if 'value' in lo and 'value' in hi:
+                require(all(lo.get(k) == hi.get(k) for k in ('system', 'code', 'unit'))
+                        and lo['value'] <= hi['value'], 'INVALID_RANGE')
+        if 'referenceRange' in obj:
+            require(all({'text', 'low', 'high'} & bounds.keys() for bounds in obj['referenceRange']),
+                    'EMPTY_RANGE')
+        if 'denominator' in obj:
+            require(obj['denominator'].get('value') != 0, 'ZERO_DENOMINATOR')
+        if key.endswith('Quantity'):
+            require('code' not in obj or 'system' in obj, 'MISSING_UNIT_SYSTEM')
+            require('comparator' not in obj or 'value' in obj, 'MISSING_BOUND')
+    for field, expected in (('result', 'Observation'), ('specimen', 'Specimen')):
+        if kind not in ('Observation', 'DiagnosticReport') or field not in resource:
+            continue
+        refs = resource[field] if isinstance(resource[field], list) else [resource[field]]
+        for ref in refs:
+            if 'reference' in ref:
+                require(record.resources[ref['reference']]['resourceType'] == expected, 'REFERENCE_TYPE')
+
+
+def sources(record: Record, warnings: set) -> dict:
+    """Index attachments by resource and digest, never by a supplied external path."""
+    found = {}
+    for resource in record.resources.values():
+        if resource['resourceType'] != 'DocumentReference':
+            continue
+        for item in resource['content']:
+            attachment = item['attachment']
+            require('data' not in attachment and 'url' in attachment, 'SOURCE_PATH')
+            path = source_path(record.directory, attachment['url'])
+            digest = sha256(read_bytes(path, MAX_SOURCE))
+            found['DocumentReference/' + resource['id'], digest] = path
+    require(found, 'MISSING_SOURCE')
+    m = record.manifest
+    if m:
+        require(any(d == m['sourceSha256'] and p == source_path(record.directory, m['sourceUrl'])
+                    for (_, d), p in found.items()), 'SOURCE_MISMATCH')
+        for i, page in enumerate(m['pages'], 1):
+            require(page['page'] == i, 'PAGE_SEQUENCE')
+            if page['coverage'] != 'structured':
+                warnings.add('PAGE_' + page['coverage'].upper())
+                if page['coverage'] != 'pending':
+                    require(page.get('reason'), 'COVERAGE_REASON_REQUIRED')
+            if page['quality'] != 'text':
+                warnings.add('PAGE_QUALITY_REVIEW')
+        if m['mediaType'] == 'application/pdf':
+            require(m['pages'], 'MISSING_PAGES')
+        if m['issues']:
+            warnings.add('IMPORT_ISSUES')
+    else:
+        warnings.add('NO_IMPORT_MANIFEST')
+    return found
+
+
+def check_locator(item: dict, path: Path, record: Record, warnings: set, cache: dict) -> None:
+    loc, quote = item['locator'], item['quote']
+    kind = loc['kind']
+    if kind == 'csv-cell':
+        key = (path, loc['delimiter'])
+        if key not in cache:
+            reader = csv.DictReader(io.StringIO(read_bytes(path).decode('utf-8-sig')), delimiter=loc['delimiter'])
+            require(reader.fieldnames and len(set(reader.fieldnames)) == len(reader.fieldnames), 'CSV_COLUMNS')
+            cache[key] = list(reader)
+        require(cache[key][loc['row'] - 1][loc['column']] == quote, 'QUOTE_MISMATCH')
+    elif kind == 'json-pointer':
+        if path not in cache:
+            cache[path] = decode(read_bytes(path))
+        value = at(cache[path], loc['pointer']) if loc['pointer'] else cache[path]
+        require(quote in (value if isinstance(value, str) else render(value)), 'QUOTE_MISMATCH')
+    elif kind == 'pdf-page':
+        box = loc.get('bbox')
+        require(box is None or (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1), 'INVALID_BBOX')
+        if record.manifest and item['sourceSha256'] == record.manifest['sourceSha256']:
+            require(loc['page'] <= len(record.manifest['pages']), 'INVALID_PAGE')
+        pages = safe(record.directory / 'pages.json')
+        if not pages.exists():
+            warnings.add('PDF_QUOTE_UNCHECKED')
+            return
+        if pages not in cache:
+            data = read_bytes(pages)
+            cache[pages] = (sha256(data), decode(data))
+        digest, artifact = cache[pages]
+        page = artifact['pages'][loc['page'] - 1]
+        require(digest == loc['extractionSha256'] and artifact['sourceSha256'] == item['sourceSha256']
+                and page['page'] == loc['page'] and page['rotation'] == loc['pageRotationApplied']
+                and quote in page['text'], 'PDF_EVIDENCE_MISMATCH')
+    else:
+        require(loc['start'] < loc['end'], 'INVALID_SPAN')
+        warnings.add('TEXT_QUOTE_UNCHECKED')
+
+
+def check_evidence(record: Record, files: dict, warnings: set) -> None:
+    if record.evidence is None:
+        warnings.add('MANUAL_CITATIONS_ONLY')
+        return
+    entries = record.evidence['entries']
+    require(any(e['kind'] == 'source' for e in entries), 'EMPTY_EVIDENCE')
+    resources = {r['resourceType'] + '/' + r['id']: r for r in record.resources.values()}
+    covered, cache = set(), {}
+    for item in entries:
+        require('target' in item, 'TARGET_REQUIRED')
+        target = item['target']
+        ref = target['reference']
+        require(ref in resources, 'INVALID_TARGET')
+        if item['kind'] == 'source':
+            key = item['sourceDocument'], item['sourceSha256']
+            require(key in files, 'SOURCE_MISMATCH')
+            check_locator(item, files[key], record, warnings, cache)
+            if has_local_clock(item['quote']):
+                warnings.add('DATE_TIMEZONE_UNKNOWN')
+        rule = item.get('transformation', {}).get('rule', '')
+        token = None
+        if rule in ('decimal-comma-v1', 'decimal-comma-grouped-v1', 'decimal-point-v1'):
+            token = parse_quantity(item['quote'], rule)
+            require(token, 'SOURCE_TOKEN_MISMATCH')
+        elif rule:
+            warnings.add('TRANSFORMATION_REVIEW')
+        for pointer in target['pointers']:
+            for suffix, value in walk(at(resources[ref], pointer)):
+                if isinstance(value, (dict, list)):
+                    continue
+                field = pointer + suffix
+                if item['kind'] == 'generated':
+                    require(field == '/id' or (ref.startswith('DocumentReference/') and
+                            re.fullmatch(r'/status|/content/\d+/attachment/(url|contentType|title)', field)),
+                            'GENERATED_CLINICAL_EVIDENCE')
+                covered.add((ref, field))
+                if token and field.endswith('/value'):
+                    require(token.matches_value(value), 'SOURCE_TOKEN_MISMATCH')
+                    parent = at(resources[ref], field[:-6])
+                    require(parent.get('comparator') == token.comparator and
+                            (not token.unit or parent.get('unit') == token.unit), 'SOURCE_TOKEN_MISMATCH')
+                if token and field.endswith('/comparator'):
+                    require(value == token.comparator, 'SOURCE_TOKEN_MISMATCH')
+                if token and field.endswith('/unit'):
+                    require(value == token.unit, 'SOURCE_TOKEN_MISMATCH')
+    for ref, resource in resources.items():
+        for pointer, value in walk(resource):
+            if not isinstance(value, (dict, list)) and pointer != '/resourceType' and (ref, pointer) not in covered:
+                warnings.add('MANUAL_FIELD_REVIEW')
+
+
+def validate(record: Record) -> list[str]:
+    """Raise Invalid for failed checks. Return explicit limits on machine coverage."""
+    warnings = set()
+    require(validator('Bundle').is_valid(record.bundle), 'BUNDLE_SCHEMA')
+    for resource in record.resources.values():
+        check_resource(resource, record)
+    for filename in ('evidence.md', 'review.md'):
+        require(read_bytes(record.directory / filename).strip(), 'EMPTY_NOTE')
+    files = sources(record, warnings)
+    check_evidence(record, files, warnings)
+    return sorted(warnings)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path)
+    parser.add_argument('--person', required=True)
+    args = parser.parse_args()
+    try:
+        record = load_record(args.directory, args.person)
+        warnings = validate(record)
+    except (OSError, ValueError, ArithmeticError, LookupError, TypeError, AttributeError, csv.Error, RecursionError) as exc:
+        print(render({'valid': False, 'error': str(exc) if isinstance(exc, Invalid) else 'INVALID_INPUT'}))
+        return 2
+    print(render({'valid': True, 'humanReviewRequired': True, 'resources': len(record.resources),
+                  'warnings': warnings}))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

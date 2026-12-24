@@ -261,8 +261,8 @@
       },
       "kind": "source",
       "transformation": {
-        "rule": "decimal-comma-v1",
-        "description": "Replace a decimal comma with a point, retaining every decimal place and no numeric conversion."
+        "rule": "decimal-point-v1",
+        "description": "Keep the decimal point and both printed decimal places."
       }
     },
     {

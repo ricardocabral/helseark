@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:helseark:portable:1:import",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "personId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "sourceUrl": {
+      "type": "string",
+      "pattern": "^\\.\\./\\.\\./sources/[^/]+$"
+    },
+    "sourceSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+    },
+    "mediaType": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "extraction": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quality": {
+            "enum": [
+              "text",
+              "empty",
+              "image",
+              "mixed",
+              "corrupt",
+              "unknown"
+            ]
+          },
+          "coverage": {
+            "enum": [
+              "pending",
+              "structured",
+              "partial",
+              "unreadable",
+              "omitted",
+              "nonclinical"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "page",
+          "quality",
+          "coverage"
+        ]
+      },
+      "maxItems": 500
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    }
+  },
+  "required": [
+    "version",
+    "personId",
+    "sourceUrl",
+    "sourceSha256",
+    "mediaType",
+    "extraction",
+    "pages",
+    "issues"
+  ]
+}
