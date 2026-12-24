@@ -83,6 +83,7 @@ def check_resource(resource: dict, record: Record) -> None:
 def sources(record: Record, warnings: set) -> dict:
     """Index attachments by resource and digest, never by a supplied external path."""
     found = {}
+    retained = {}
     m = record.manifest
     if m:
         primary = source_path(record.directory, m['sourceUrl'])
@@ -94,15 +95,26 @@ def sources(record: Record, warnings: set) -> dict:
             attachment = item['attachment']
             require('data' not in attachment and 'url' in attachment, 'SOURCE_PATH')
             path = source_path(record.directory, attachment['url'])
-            digest = sha256(read_bytes(path, MAX_SOURCE))
+            if path not in retained:
+                retained[path] = sha256(read_bytes(path, MAX_SOURCE))
             if m and path == primary:
                 require(attachment.get('contentType', media).split(';')[0].strip().lower() == media,
                         'SOURCE_MISMATCH')
-            found['DocumentReference/' + resource['id'], digest] = path
+            found['DocumentReference/' + resource['id'], retained[path]] = path
     require(found, 'MISSING_SOURCE')
+    # Attachment URLs in Media, reports and other resources must use retained files.
+    for pointer, item in walk(record.bundle):
+        if isinstance(item, dict) and isinstance(item.get('url'), str) and 'resourceType' not in item:
+            url = item['url']
+            if ('contentType' in item or url.startswith('../../sources/') or
+                    re.search(r'/(?:\w*Attachment|attachment|document|form|image|photo|content|presentedForm)(?:/\d+)?$', pointer)):
+                require(source_path(record.directory, url) in retained, 'MISSING_SOURCE')
+    bound = set()
     if m:
-        require(any(d == m['sourceSha256'] and p == primary
-                    for (_, d), p in found.items()), 'SOURCE_MISMATCH')
+        for source in (m, *m.get('additionalSources', [])):
+            path = source_path(record.directory, source['sourceUrl'])
+            require(path not in bound and retained.get(path) == source['sourceSha256'], 'SOURCE_MISMATCH')
+            bound.add(path)
         for i, page in enumerate(m['pages'], 1):
             require(page['page'] == i, 'PAGE_SEQUENCE')
             if page['coverage'] != 'structured':
@@ -117,6 +129,14 @@ def sources(record: Record, warnings: set) -> dict:
             warnings.add('IMPORT_ISSUES')
     else:
         warnings.add('NO_IMPORT_MANIFEST')
+    if record.evidence:
+        for item in record.evidence['entries']:
+            if item['kind'] == 'source':
+                key = item['sourceDocument'], item['sourceSha256']
+                require(key in found, 'SOURCE_MISMATCH')
+                bound.add(found[key])
+    if retained.keys() - bound:
+        warnings.add('UNBOUND_SOURCE')
     return found
 
 

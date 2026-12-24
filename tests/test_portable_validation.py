@@ -178,6 +178,31 @@ class PortableValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(Invalid, 'PERSON_MISMATCH'):
             load_record(self.draft, '44444444-4444-4444-8444-444444444444')
 
+    def test_every_linked_attachment_requires_a_retained_source_and_digest(self):
+        bundle = read_json(self.file)
+        image = {'url': '../../sources/frame.png'}
+        rid = '55555555-5555-4555-8555-555555555555'
+        bundle['entry'].append(dict(fullUrl='urn:uuid:' + rid, resource=dict(
+            resourceType='Media', id=rid, status='completed', content=image,
+            subject={'reference': 'urn:uuid:' + PERSON})))
+        self.file.write_text(render(bundle))
+        with self.assertRaisesRegex(Invalid, 'MISSING_SOURCE'):
+            self.check()
+        bundle['entry'][2]['resource']['content'].append({'attachment': image})
+        self.file.write_text(render(bundle))
+        source = self.root / 'sources/frame.png'
+        source.write_bytes(b'synthetic frame')
+        self.assertIn('UNBOUND_SOURCE', self.check())
+        record = load_record(self.draft, PERSON)
+        record.manifest = dict(sourceUrl='../../sources/source.csv', mediaType='text/csv',
+                               sourceSha256=sha256((self.root / 'sources/source.csv').read_bytes()),
+                               pages=[], issues=[], additionalSources=[
+                                   dict(sourceUrl=image['url'], sourceSha256=sha256(source.read_bytes()))])
+        self.assertNotIn('UNBOUND_SOURCE', validate(record))
+        source.write_bytes(b'changed frame')
+        with self.assertRaisesRegex(Invalid, 'SOURCE_MISMATCH'):
+            validate(record)
+
     def test_link_traversal_and_duplicate_keys(self):
         original = self.file.read_text()
         self.file.write_text(original.replace('source.csv', '%2E%2E%2Fother'))
