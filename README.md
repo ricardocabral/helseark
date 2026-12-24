@@ -9,8 +9,9 @@ accept. You can query your records and correct them without losing earlier versi
 
 ## Install
 
-Run the [Skills CLI](https://github.com/vercel-labs/skills#quick-start) in your
-project and select your agent if prompted. Add `-g` for a user-wide installation.
+With Node.js and `npx` available, run the
+[Skills CLI](https://github.com/vercel-labs/skills#quick-start) in your project.
+Select your agent if prompted. Add `-g` for a user-wide installation.
 
 ```sh
 npx skills add ricardocabral/helseark --skill helseark
@@ -35,7 +36,7 @@ the draft with the original before approving it. Share only files your agent
 and its provider are authorized to read. A cloud agent receives what you share.
 Helseark provides no medical advice.
 
-The optional [local tools](skills/helseark/references/portable-files.md) use
+The optional [local tools](skills/helseark/references/portable-files.md#optional-setup) use
 Python 3.12 and `jsonschema`. PDF inspection and import also require Poppler.
 Install these dependencies separately if you use the scripts.
 
