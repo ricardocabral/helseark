@@ -73,6 +73,7 @@ RESOURCE_REFERENCE = re.compile(r'([A-Z][A-Za-z]+/[A-Za-z0-9.-]+)(?:/_history/([
 REST_FULL_URL = re.compile(r'(https?://[^?#]+/)[A-Z][A-Za-z]+/[A-Za-z0-9.-]+')
 NAMES = ('LONG_COMMON_NAME', 'SHORTNAME', 'RELATEDNAMES2', 'LinguisticVariantDisplayName')
 NAMESPACE = 'http://unitsofmeasure.org/ucum-essence'
+LOINC = 'http://loinc.org'
 DEFAULT_PACKAGE = Path(__file__).resolve().parents[1] / 'vocabulary'
 
 
@@ -181,6 +182,20 @@ def csv_rows(content: bytes, required: set[str]) -> list[dict]:
     return rows
 
 
+def loinc_definitions(content: bytes) -> dict:
+    rows = csv_rows(content, set(AXES.values()) | {'LOINC_NUM', 'STATUS', 'LONG_COMMON_NAME'})
+    if any(row['STATUS'] not in ('ACTIVE', 'TRIAL', 'DISCOURAGED', 'DEPRECATED') for row in rows):
+        raise ValueError('unknown LOINC status')
+    return {row['LOINC_NUM']: row for row in rows}
+
+
+def loinc_translation(content: bytes, member: str, definitions: dict) -> dict:
+    rows = csv_rows(content, {'LOINC_NUM'})
+    if any(row['LOINC_NUM'] not in definitions for row in rows):
+        raise ValueError('linguistic variant references unknown LOINC')
+    return {'member': member, 'rows': {row['LOINC_NUM']: row for row in rows}}
+
+
 def load_loinc(data: bytes) -> tuple[dict, dict]:
     """Read exact distribution members without extracting archive paths."""
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -213,11 +228,7 @@ def load_loinc(data: bytes) -> tuple[dict, dict]:
             raise ValueError('expected exactly one official LoincTable/Loinc.csv')
         core_name = names[0]
         prefix = core_name[:-len('LoincTable/Loinc.csv')]
-        rows = csv_rows(read_member(core_name), set(AXES.values()) | {'LOINC_NUM', 'STATUS', 'LONG_COMMON_NAME'})
-        catalog = {row['LOINC_NUM']: row for row in rows}
-        for row in rows:
-            if row['STATUS'] not in ('ACTIVE', 'TRIAL', 'DISCOURAGED', 'DEPRECATED'):
-                raise ValueError('unknown LOINC status')
+        definitions = loinc_definitions(read_member(core_name))
         translations = {}
         pattern = re.compile(re.escape(prefix) + r'AccessoryFiles/LinguisticVariants/([a-z]{2})([A-Z]{2})[0-9]+LinguisticVariant\.csv')
         for name in members:
@@ -227,11 +238,8 @@ def load_loinc(data: bytes) -> tuple[dict, dict]:
             language = '-'.join(match.groups())
             if language in translations:
                 raise ValueError('duplicate linguistic variant')
-            translated = csv_rows(read_member(name), {'LOINC_NUM'})
-            if any(row['LOINC_NUM'] not in catalog for row in translated):
-                raise ValueError('linguistic variant references unknown LOINC')
-            translations[language] = {'member': name, 'rows': {row['LOINC_NUM']: row for row in translated}}
-    return catalog, translations
+            translations[language] = loinc_translation(read_member(name), name, definitions)
+    return definitions, translations
 
 
 def load_ucum(data: bytes) -> tuple[str, dict, set]:
@@ -293,15 +301,80 @@ def install(loinc_zip: Path, loinc_version: str, ucum_xml: Path, destination: Pa
             'codes': len(catalog), 'languages': sorted(translations)}
 
 
-def catalog_pins(manifest: dict) -> dict:
-    """Identify the selected immutable catalog without exposing loader state."""
-    result = {key: manifest[key] for key in ('loinc_version', 'ucum_version', 'artifacts', 'manifest_sha256')}
-    if 'vocabulary_version' in manifest:
-        result['vocabulary_version'] = manifest['vocabulary_version']
-    return result
+class _Catalog:
+    """Verified local definitions and the provenance of their retrieval aliases."""
+
+    def __init__(self, manifest: dict, manifest_sha256: str, *, definitions: dict,
+                 translations: dict, atoms: dict, prefixes: set, aliases: list[dict]):
+        self._manifest = manifest
+        self._manifest_sha256 = manifest_sha256
+        self.bundled = manifest['format'] == 2
+        self.loinc_version = manifest['loinc_version']
+        self.definitions = definitions
+        self._translations = translations
+        self._atoms = atoms
+        self._prefixes = prefixes
+        self.aliases = aliases
+        self._alias_pins = self._pins()
+        self._diagnostics = []
+
+    def _pins(self) -> dict:
+        pins = {key: self._manifest[key] for key in ('loinc_version', 'ucum_version', 'artifacts')}
+        pins['manifest_sha256'] = self._manifest_sha256
+        if 'vocabulary_version' in self._manifest:
+            pins['vocabulary_version'] = self._manifest['vocabulary_version']
+        return pins
+
+    def report(self) -> dict:
+        return dict(self._pins(), diagnostics=self._diagnostics)
+
+    def candidate(self, row: dict) -> dict:
+        code = row['LOINC_NUM']
+        translated = {language: item['rows'][code] for language, item in self._translations.items()
+                      if code in item['rows']}
+        source = 'loinc.csv' if self.bundled else 'loinc.zip'
+        return {'code': code, 'display': row['LONG_COMMON_NAME'], 'status': row['STATUS'],
+                'axes': {axis: row[column] for axis, column in AXES.items()},
+                'translations': translated,
+                'example_units': row.get('EXAMPLE_UNITS', ''),
+                'example_ucum_units': [unit for unit in row.get('EXAMPLE_UCUM_UNITS', '').split(';') if unit],
+                'provenance': {'loinc_version': self.loinc_version,
+                               'loinc_sha256': self._manifest['artifacts'][source],
+                               'translation_members': {lang: self._translations[lang]['member'] for lang in translated}}}
+
+    def alias_match(self, alias: dict) -> dict:
+        match = {key: alias[key] for key in ('id', 'term', 'language', 'source', 'review_status')}
+        return dict(match, catalog=self._alias_pins, selected_loinc_version=self.loinc_version,
+                    revalidated=not self.bundled)
+
+    def reconcile_aliases(self, source: _Catalog) -> None:
+        """Carry forward only discovery aliases compatible with our definitions."""
+        if not source.bundled:
+            raise ValueError('expected a bundled default vocabulary')
+        compatible = set()
+        for code in sorted({code for alias in source.aliases for code in alias['candidates']}):
+            row, baseline = self.definitions.get(code), source.definitions[code]
+            if row is None:
+                reason = 'code_absent'
+            elif row['STATUS'] != 'ACTIVE' or row['STATUS'] != baseline['STATUS']:
+                reason = 'status_mismatch'
+            elif any(row[column] != baseline[column] for column in AXES.values()):
+                reason = 'axes_mismatch'
+            else:
+                compatible.add(code)
+                continue
+            self._diagnostics.append({'code': code, 'reason': reason,
+                                      'source_loinc_version': source.loinc_version,
+                                      'selected_loinc_version': self.loinc_version})
+        self.aliases = [dict(alias, candidates=[code for code in alias['candidates'] if code in compatible])
+                        for alias in source.aliases]
+        self._alias_pins = source._pins()
+
+    def unit_syntax(self, code: str) -> dict:
+        return unit_syntax(code, self._atoms, self._prefixes)
 
 
-def load_bundled_metadata(content: dict, manifest: dict, catalog: dict) -> list[dict]:
+def load_bundled_metadata(content: dict, loinc_version: str, definitions: dict) -> list[dict]:
     """Validate retrieval-only aliases and release-pinned human reuse rules."""
     documents = {}
     for name in ('aliases.json', 'mappings.json'):
@@ -330,20 +403,20 @@ def load_bundled_metadata(content: dict, manifest: dict, catalog: dict) -> list[
                     and not ((isinstance(synonym_id, str) and synonym_id.strip())
                              or (type(synonym_id) is int and synonym_id >= 0)))
                 or not isinstance(codes, list) or not codes
-                or any(not isinstance(code, str) or code not in catalog for code in codes)
+                or any(not isinstance(code, str) or code not in definitions for code in codes)
                 or len(codes) != len(set(codes))):
             raise ValueError('malformed or unresolved retrieval alias')
         identifiers.add(alias['id'])
     for rule in rules:
         if (not rule_shape(rule, allow_metadata=True)
-                or rule['loinc'] not in catalog
-                or catalog[rule['loinc']]['STATUS'] != 'ACTIVE'
-                or rule_reuse(rule, rule, rule['conditions'], manifest) != 'eligible_for_human_review'):
+                or rule['loinc'] not in definitions
+                or definitions[rule['loinc']]['STATUS'] != 'ACTIVE'
+                or rule_reuse(rule, rule, rule['conditions'], loinc_version) != 'eligible_for_human_review'):
             raise ValueError('malformed or unresolved release-pinned rule')
     return aliases
 
 
-def _load_package(package: Path) -> tuple[dict, dict, dict, dict, set]:
+def _load_package(package: Path) -> _Catalog:
     package = safe_path(package, exists=False)
     if not package.is_dir():
         raise ValueError('expected a package directory')
@@ -384,76 +457,43 @@ def _load_package(package: Path) -> tuple[dict, dict, dict, dict, set]:
             raise ValueError('installed artifact SHA256 mismatch')
         content[name] = data
     if bundled:
-        rows = csv_rows(content['loinc.csv'], set(AXES.values()) | {'LOINC_NUM', 'STATUS', 'LONG_COMMON_NAME'})
-        catalog = {row['LOINC_NUM']: row for row in rows}
-        if any(row['STATUS'] not in ('ACTIVE', 'TRIAL', 'DISCOURAGED', 'DEPRECATED') for row in rows):
-            raise ValueError('unknown LOINC status')
-        translated = csv_rows(content['pt-BR.csv'], {'LOINC_NUM'})
-        if any(row['LOINC_NUM'] not in catalog for row in translated):
-            raise ValueError('linguistic variant references unknown LOINC')
-        translations = {'pt-BR': {'member': 'pt-BR.csv', 'rows': {row['LOINC_NUM']: row for row in translated}}}
+        definitions = loinc_definitions(content['loinc.csv'])
+        translations = {'pt-BR': loinc_translation(content['pt-BR.csv'], 'pt-BR.csv', definitions)}
     else:
-        catalog, translations = load_loinc(content['loinc.zip'])
+        definitions, translations = load_loinc(content['loinc.zip'])
     version, atoms, prefixes = load_ucum(content['ucum.xml'])
-    if (version != manifest.get('ucum_version') or not isinstance(manifest.get('loinc_version'), str)
-            or not manifest['loinc_version'].strip()):
+    loinc_version = manifest.get('loinc_version')
+    if version != manifest.get('ucum_version') or not isinstance(loinc_version, str) or not loinc_version.strip():
         raise ValueError('catalog version differs from manifest')
-    manifest['manifest_sha256'] = digest(manifest_bytes)
-    manifest['_aliases'] = load_bundled_metadata(content, manifest, catalog) if bundled else []
-    manifest['_diagnostics'] = []
-    manifest['_alias_catalog'] = catalog_pins(manifest)
-    return manifest, catalog, translations, atoms, prefixes
+    aliases = load_bundled_metadata(content, loinc_version, definitions) if bundled else []
+    return _Catalog(manifest, digest(manifest_bytes), definitions=definitions, translations=translations,
+                    atoms=atoms, prefixes=prefixes, aliases=aliases)
 
 
-def load_package(package: Path | None = None) -> tuple[dict, dict, dict, dict, set]:
+def load_package(package: Path | None = None) -> _Catalog:
     """Load local catalogs; reconcile bundled discovery aliases with an explicit ZIP.
 
     One selected catalog controls every candidate and proposal. Only retrieval
     aliases can complement another release, after code, axes and status agree;
     bundled human mapping rules are never transferred.
     """
-    manifest, catalog, translations, atoms, prefixes = _load_package(DEFAULT_PACKAGE if package is None else package)
-    if manifest['format'] == 1 and DEFAULT_PACKAGE.exists():
-        bundled, baseline, _, _, _ = _load_package(DEFAULT_PACKAGE)
-        if bundled['format'] != 2:
-            raise ValueError('expected a bundled default vocabulary')
-        compatible = set()
-        for code in sorted({code for alias in bundled['_aliases'] for code in alias['candidates']}):
-            row = catalog.get(code)
-            if row is None:
-                reason = 'code_absent'
-            elif row['STATUS'] != 'ACTIVE' or row['STATUS'] != baseline[code]['STATUS']:
-                reason = 'status_mismatch'
-            elif any(row[column] != baseline[code][column] for column in AXES.values()):
-                reason = 'axes_mismatch'
-            else:
-                compatible.add(code)
-                continue
-            manifest['_diagnostics'].append({'code': code, 'reason': reason,
-                                             'source_loinc_version': bundled['loinc_version'],
-                                             'selected_loinc_version': manifest['loinc_version']})
-        manifest['_aliases'] = [dict(alias, candidates=[code for code in alias['candidates'] if code in compatible])
-                                for alias in bundled['_aliases']]
-        manifest['_alias_catalog'] = catalog_pins(bundled)
-    return manifest, catalog, translations, atoms, prefixes
+    catalog = _load_package(DEFAULT_PACKAGE if package is None else package)
+    if not catalog.bundled and DEFAULT_PACKAGE.exists():
+        catalog.reconcile_aliases(_load_package(DEFAULT_PACKAGE))
+    return catalog
+
+
+def _fold(text: str) -> str:
+    return ''.join(c for c in unicodedata.normalize('NFKD', text.casefold()) if not unicodedata.combining(c))
+
+
+def normalize_text(text: str) -> str:
+    """Fold case, accents and whitespace while retaining punctuation."""
+    return ' '.join(_fold(text).split())
 
 
 def tokens(text: str) -> set[str]:
-    plain = ''.join(c for c in unicodedata.normalize('NFKD', text.casefold()) if not unicodedata.combining(c))
-    return set(re.findall(r'[^\W_]+|[%#+/<>=]', plain))
-
-
-def candidate(row: dict, translations: dict, manifest: dict) -> dict:
-    code = row['LOINC_NUM']
-    translated = {language: item['rows'][code] for language, item in translations.items() if code in item['rows']}
-    return {'code': code, 'display': row['LONG_COMMON_NAME'], 'status': row['STATUS'],
-            'axes': {axis: row[column] for axis, column in AXES.items()},
-            'translations': translated,
-            'example_units': row.get('EXAMPLE_UNITS', ''),
-            'example_ucum_units': [unit for unit in row.get('EXAMPLE_UCUM_UNITS', '').split(';') if unit],
-            'provenance': {'loinc_version': manifest['loinc_version'],
-                           'loinc_sha256': manifest['artifacts']['loinc.csv' if manifest['format'] == 2 else 'loinc.zip'],
-                           'translation_members': {lang: translations[lang]['member'] for lang in translated}}}
+    return set(re.findall(r'[^\W_]+|[%#+/<>=]', _fold(text)))
 
 
 def search(package: Path | None = None, text: str = '', limit: int = 20,
@@ -467,22 +507,20 @@ def search(package: Path | None = None, text: str = '', limit: int = 20,
     """
     if not 1 <= limit <= 100 or not text.strip() or len(text) > 1000:
         raise ValueError('search requires text and a limit from 1 to 100')
-    manifest, catalog, translations, _, _ = load_package(package)
+    catalog = load_package(package)
     wanted, found = tokens(text), []
     if not wanted:
         raise ValueError('search requires at least one word')
     matches = {}
-    for alias in manifest['_aliases']:
+    for alias in catalog.aliases:
         if wanted == tokens(alias['term']):
-            match = {key: alias[key] for key in ('id', 'term', 'language', 'source', 'review_status')}
-            match.update(catalog=manifest['_alias_catalog'], selected_loinc_version=manifest['loinc_version'],
-                         revalidated=manifest['format'] == 1)
+            match = catalog.alias_match(alias)
             for code in alias['candidates']:
                 matches.setdefault(code, []).append(match)
-    for row in catalog.values():
+    for row in catalog.definitions.values():
         if row['STATUS'] != 'ACTIVE' or any(row[AXES[key]] != value for key, value in filters.items() if value is not None):
             continue
-        result = candidate(row, translations, manifest)
+        result = catalog.candidate(row)
         names = [row.get(name, '') for name in (*NAMES, 'COMPONENT', 'DisplayName')]
         # Related names may spell out Percent or include both markers (lymphs%).
         # Use the property to disambiguate explicit markers during retrieval.
@@ -499,17 +537,68 @@ def search(package: Path | None = None, text: str = '', limit: int = 20,
             found.append(result)
     selected = sorted(found, key=lambda row: (not row['alias_matches'], row['code']))[:limit]
     response = {'candidates': selected, 'total_candidates': len(found), 'truncated': len(found) > limit,
-                'catalog': dict(catalog_pins(manifest), diagnostics=manifest['_diagnostics']),
+                'catalog': catalog.report(),
                 'examples_are_whitelist': False, 'human_review_required': True}
     if include_terms:
         codes = {item['code'] for item in selected}
-        terms = {alias['term'] for alias in manifest['_aliases'] if codes.intersection(alias['candidates'])}
+        terms = {alias['term'] for alias in catalog.aliases if codes.intersection(alias['candidates'])}
         for item in selected:
-            for label in (catalog[item['code']], *item['translations'].values()):
+            for label in (catalog.definitions[item['code']], *item['translations'].values()):
                 terms.update(label.get(field, '') for field in ('COMPONENT', 'LONG_COMMON_NAME', 'SHORTNAME',
                                                                 'DisplayName', 'LinguisticVariantDisplayName'))
         response['terms'] = sorted(terms - {''})
     return response
+
+
+class RetrievalExpansion:
+    """Prepare reusable label and code matches with a report of catalog provenance."""
+
+    def __init__(self, text: str):
+        """Search the offline default catalog once for this query text."""
+        found = search(text=text, limit=100, include_terms=True)
+        candidates = found['candidates']
+        codes = {candidate['code'] for candidate in candidates}
+        aliases = {alias['id'] for candidate in candidates for alias in candidate['alias_matches']}
+        axes = [candidate['axes'] for candidate in candidates]
+        names = set(found['terms'])
+        # A fraction component such as Lymphocytes/Leukocytes may be printed
+        # as just Lymphocytes with the percentage in valueQuantity.
+        names.update(axis['component'].removesuffix('/Leukocytes') for axis in axes
+                     if (axis['system'], axis['property']) == ('Bld', 'NFr'))
+        counts = {(axis['system'], axis['property']) for axis in axes}
+        self._counts = ({property_code for _, property_code in counts}
+                        if counts <= {('Bld', 'NCnc'), ('Bld', 'NFr')} else set())
+        self._codes = codes
+        self._terms = {frozenset(tokens(name)) for name in names}
+        self._explicit_absolute = '#' in text
+        self.metadata = {'purpose': 'retrieval-only', 'catalog': found['catalog'],
+                         'codes': sorted(codes), 'terms': sorted(names), 'aliasIds': sorted(aliases),
+                         'truncated': found['truncated']}
+
+    def matches(self, target: dict, codings: list[dict], names: list[str]) -> bool:
+        """Use the caller's filtered codings and labels for one Observation target."""
+        if not self._codes:
+            return False
+        # An explicit LOINC code takes precedence even if filters exclude it.
+        if any(c.get('system') == LOINC and c.get('code') for c in target['code'].get('coding', [])):
+            return any(c.get('system') == LOINC and c.get('code') in self._codes for c in codings)
+        labels = [frozenset(tokens(name)) for name in names if name]
+        if not self._counts:
+            return any(label in self._terms for label in labels)
+
+        # A shared label such as “Neutrophils” can describe either quantity.
+        # Count markers come from this target's own labels and unit.
+        quantity = target.get('valueQuantity', {})
+        units = {normalize_text(quantity[key]) for key in ('unit', 'code') if quantity.get(key)}
+        markers = set().union(*labels)
+        fraction = bool((units | markers) & {'%', 'percent', 'percentage', 'percentual', 'pct'})
+        absolute = bool(markers & {'#', 'absolute', 'absoluto', 'absolutos', 'abs'}) or any(
+            re.fullmatch(r'(?:10[*^]?[0-9]+|cells|celulas|#|k)?/(?:[uμ]?l|mm3)', unit) for unit in units)
+        if self._counts == {'NFr'} and (not fraction or absolute):
+            return False
+        if self._counts == {'NCnc'} and (fraction or (self._explicit_absolute and not absolute)):
+            return False
+        return any(label in self._terms or label - {'%', '#'} in self._terms for label in labels)
 
 
 def unit_syntax(code: str, atoms: dict, prefixes: set) -> dict:
@@ -614,9 +703,9 @@ def rule_shape(rule: object, *, allow_metadata: bool = False) -> bool:
             and all(conditions[key].strip() for key in RULE_CONDITIONS - {'method'}))
 
 
-def rule_reuse(rule: dict, proposal: dict, context: dict, manifest: dict) -> str:
+def rule_reuse(rule: dict, proposal: dict, context: dict, loinc_version: str) -> str:
     if (any(context.get(key) != value for key, value in rule['conditions'].items())
-            or rule['loinc_version'] != manifest['loinc_version']
+            or rule['loinc_version'] != loinc_version
             or rule['loinc'] != proposal['loinc'] or rule.get('ucum') != proposal.get('ucum')):
         return 'ineligible'
     try:
@@ -785,10 +874,10 @@ def check(package: Path | None, observation: Path | None = None, proposal: Path 
     if (not isinstance(codings, list) or any(not isinstance(coding, dict) for coding in codings)
             or not isinstance(quantity, dict)):
         raise ValueError('malformed native coding or quantity')
-    manifest, catalog, _, atoms, prefixes = load_package(package)
+    catalog = load_package(package)
     issues = context_issues(source, context, entries, owner_url)
     additions = {}
-    row = catalog.get(proposed['loinc'])
+    row = catalog.definitions.get(proposed['loinc'])
     if row is None:
         issues.append('unresolved: LOINC code absent from pinned catalog')
     else:
@@ -806,9 +895,9 @@ def check(package: Path | None, observation: Path | None = None, proposal: Path 
             if coding.get('system') == 'http://loinc.org':
                 if coding.get('code') != proposed['loinc']:
                     issues.append('incompatible: existing source LOINC coding differs')
-                if coding.get('version') not in (None, manifest['loinc_version']):
+                if coding.get('version') not in (None, catalog.loinc_version):
                     issues.append('unresolved: source LOINC version differs')
-        additions['code.coding'] = {'system': 'http://loinc.org', 'version': manifest['loinc_version'],
+        additions['code.coding'] = {'system': 'http://loinc.org', 'version': catalog.loinc_version,
                                     'code': proposed['loinc'], 'display': row['LONG_COMMON_NAME']}
     if 'unit' in context and context['unit'] != quantity.get('unit'):
         issues.append('incompatible: context unit differs from original quantity unit')
@@ -820,7 +909,7 @@ def check(package: Path | None, observation: Path | None = None, proposal: Path 
             issues.append('unresolved: missing unit context')
         if not isinstance(evidence.get('unit'), str) or not evidence['unit'].strip():
             issues.append('unresolved: missing unit assignment evidence')
-        unit = unit_syntax(proposed['ucum'], atoms, prefixes)
+        unit = catalog.unit_syntax(proposed['ucum'])
         unit['example_match'] = bool(row and proposed['ucum'] in row.get('EXAMPLE_UCUM_UNITS', '').split(';'))
         unit['example_match_proves_compatibility'] = False
         if unit['status'] != 'valid_syntax':
@@ -833,7 +922,7 @@ def check(package: Path | None, observation: Path | None = None, proposal: Path 
     reuse = 'not_requested'
     if 'rule' in proposed:
         if rule_shape(proposed['rule']):
-            reuse = rule_reuse(proposed['rule'], proposed, context, manifest)
+            reuse = rule_reuse(proposed['rule'], proposed, context, catalog.loinc_version)
         else:
             issues.append('unresolved: malformed mapping rule')
             reuse = 'ineligible'
@@ -844,7 +933,7 @@ def check(package: Path | None, observation: Path | None = None, proposal: Path 
             'source_quantity_coding': {key: quantity[key] for key in ('system', 'code') if key in quantity},
             'unit': unit, 'rule_reuse': reuse,
             'evidence': evidence, 'context': context,
-            'catalog': dict(catalog_pins(manifest), diagnostics=manifest['_diagnostics'])}
+            'catalog': catalog.report()}
     if target is not None or component is not None:
         result['target'] = {}
         if target is not None:

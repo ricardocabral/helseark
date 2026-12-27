@@ -1,5 +1,6 @@
 """Query accepted invented records through the standalone CLI."""
 from decimal import Decimal
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -149,12 +150,17 @@ class PortableQueryTests(unittest.TestCase):
                 self.assertEqual(row['matches'], [{'pointer': f'/component/{index}/code',
                                                    'kind': 'vocabulary-retrieval-only'}])
         self.assertEqual(self.query('--test', 'Linfócitos #', '--expand', '--code', 'shared')['results'], [])
+        self.assertEqual(self.query('--test', 'Linfócitos #', '--expand', '--system', 'urn:local')['results'], [])
+        row, = self.query('--test', 'Linfócitos #', '--expand', '--system', 'http://loinc.org')['results']
+        self.assertEqual(row['matches'], [{'pointer': '/component/0/code', 'kind': 'vocabulary-retrieval-only'}])
 
-    def test_uncoded_differential_uses_markers_on_each_component(self):
+    def test_bilingual_search_and_uncoded_query_use_component_markers(self):
         folder = self.copy_draft()
         path = folder / 'bundle.fhir.json'
         bundle = read_json(path)
-        bundle['entry'][1]['resource']['component'] = [
+        panel = dict(resourceType='Observation', id=PANEL, subject=SUBJECT, status='final',
+                     code={'text': 'Invented panel'}, valueQuantity={'value': 25, 'unit': '%'})
+        panel['component'] = [
             {'code': {'text': 'Lymphocytes'}, 'valueQuantity': {'value': 25, 'unit': '%'}},
             {'code': {'text': 'Lymphocytes'}, 'valueQuantity': {'value': 1500, 'unit': '/mm³'}},
             {'code': {'text': 'Lymphocytes'}},
@@ -163,17 +169,55 @@ class PortableQueryTests(unittest.TestCase):
             {'code': {'text': 'Lymphocytes (#)'}},
             {'code': {'text': 'Lymphocytes'}, 'valueQuantity': {'value': 1, 'unit': 'mg/L'}},
         ]
+        bundle['entry'].append({'fullUrl': 'urn:uuid:' + PANEL, 'resource': panel})
         path.write_text(render(bundle), encoding='utf-8')
         self.approve_fixture(folder)
 
-        for term, indices in [('Linfócitos %', [0, 3]), ('Linfócitos #', [1, 5]),
-                              ('Linfócitos', range(7))]:
+        manifest = (SKILL / 'vocabulary/manifest.json').read_bytes()
+        cases = [
+            ('Linfócitos %', [('736-9', 'NFr')], True, [0, 3]),
+            ('Linfócitos #', [('731-0', 'NCnc')], False, [1, 5]),
+            ('Linfócitos', [('731-0', 'NCnc'), ('736-9', 'NFr')], True, range(7)),
+            ('Lymphocytes%', [('736-9', 'NFr')], False, [0, 3]),
+            ('Lymphocytes#', [('731-0', 'NCnc')], False, [1, 5]),
+            ('Unknown synthetic term', [], False, []),
+        ]
+        for term, candidates, has_alias, indices in cases:
             with self.subTest(term=term):
-                row, = self.query('--test', term, '--expand')['results']
-                self.assertEqual(row['matches'], [
-                    {'pointer': f'/component/{index}/code', 'kind': 'vocabulary-retrieval-only'}
-                    for index in indices
-                ])
+                raw = subprocess.check_output([sys.executable, SCRIPTS / 'terminology.py',
+                                               'search', '--text', term])
+                search = json.loads(raw)
+                self.assertEqual([(item['code'], item['axes']['property']) for item in search['candidates']],
+                                 candidates)
+                self.assertTrue(search['human_review_required'])
+                aliases = {alias['id']: alias for item in search['candidates'] for alias in item['alias_matches']}
+                self.assertEqual(len(aliases), int(has_alias))
+                for alias in aliases.values():
+                    self.assertEqual(alias['term'].casefold(), term.casefold())
+                    self.assertEqual(alias['source'], {'name': 'Helseark', 'metric': 'LYMPHOCYTES'})
+                    self.assertEqual(alias['review_status'], 'retrieval_only')
+                self.assertEqual(search['catalog']['manifest_sha256'], hashlib.sha256(manifest).hexdigest())
+                self.assertFalse(search['truncated'])
+
+                out = self.query('--test', term, '--expand')
+                metadata = out['retrieval']
+                self.assertEqual(metadata['purpose'], 'retrieval-only')
+                self.assertEqual(metadata['codes'], [code for code, _ in candidates])
+                self.assertEqual(metadata['catalog'], search['catalog'])
+                self.assertEqual(metadata['aliasIds'], sorted(aliases))
+                self.assertFalse(metadata['truncated'])
+                if indices:
+                    row, = out['results']
+                    self.assertIn('Lymphocytes', metadata['terms'])
+                    self.assertEqual(row['observation'], panel)
+                    self.assertEqual(row['matches'], [
+                        {'pointer': f'/component/{index}/code', 'kind': 'vocabulary-retrieval-only'}
+                        for index in indices
+                    ])
+                else:
+                    self.assertEqual(metadata['terms'], [])
+                    self.assertEqual(out['results'], [])
+
         row, = self.query('--test', 'Lymphocytes #', '--expand')['results']
         self.assertEqual(row['matches'], [
             {'pointer': '/component/1/code', 'kind': 'vocabulary-retrieval-only'},

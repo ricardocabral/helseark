@@ -63,11 +63,26 @@ class BundledTerminologyTest(unittest.TestCase):
     def search(self, text, *args):
         return self.run_cli('search', '--text', text, *args)
 
+    def check(self, *args, **changes):
+        observation = self.root / 'observation.json'
+        observation.write_text('{"resourceType":"Observation","code":{"text":"gordura ruim"},"valueQuantity":{"value":100.00,"unit":"mg/dL"}}')
+        proposal = self.root / 'proposal.json'
+        proposed = {'loinc': '1234-5', 'ucum': 'mg/dL', 'context': dict(AXES, unit='mg/dL'),
+                    'evidence': {key: 'invented line 1' for key in (*AXES, 'unit')}}
+        proposal.write_text(json.dumps(dict(proposed, **changes)))
+        before = observation.read_bytes(), proposal.read_bytes()
+        result = self.run_cli('check', '--observation', observation, '--proposal', proposal, *args)
+        self.assertEqual(before, (observation.read_bytes(), proposal.read_bytes()))
+        return result
+
     def full_package(self, version='synthetic', rows=None):
         package = self.root / 'full'
         package.mkdir(exist_ok=True)
         with zipfile.ZipFile(package / 'loinc.zip', 'w') as archive:
             archive.writestr('LoincTable/Loinc.csv', table(HEADERS, ROWS if rows is None else rows))
+            archive.writestr('AccessoryFiles/LinguisticVariants/ptBR11LinguisticVariant.csv',
+                             table(['LOINC_NUM', 'COMPONENT', 'ConsumerName'],
+                                   [['1234-5', 'Colesterol LDL', 'Invented ZIP display']]))
         (package / 'ucum.xml').write_bytes(XML)
         manifest = {'format': 1, 'loinc_version': version, 'ucum_version': 'test-1',
                     'artifacts': {name: hashlib.sha256((package / name).read_bytes()).hexdigest()
@@ -120,26 +135,31 @@ class BundledTerminologyTest(unittest.TestCase):
         self.assertIn('alias', self.run_cli('search', '--text', 'gordura ruim', success=False))
 
     def test_check_default_abstains_without_axes_and_keeps_exact_source_bytes(self):
-        observation = self.root / 'observation.json'
-        observation.write_text('{"resourceType":"Observation","code":{"text":"gordura ruim"},"valueQuantity":{"value":100.00,"unit":"mg/dL"}}')
-        proposal = self.root / 'proposal.json'
-        proposal.write_text(json.dumps({'loinc': '1234-5', 'context': {}, 'evidence': {}}))
-        before = observation.read_bytes(), proposal.read_bytes()
-        result = self.run_cli('check', '--observation', observation, '--proposal', proposal)
+        result = self.check(context={}, evidence={})
         self.assertEqual(result['decision'], 'human_review_required')
         self.assertEqual(result['proposed_additions'], {})
         self.assertTrue(result['issues'])
-        self.assertEqual(before, (observation.read_bytes(), proposal.read_bytes()))
-        proposed = {'loinc': '1234-5', 'context': dict(AXES), 'evidence': {key: 'invented line 1' for key in AXES}}
-        proposal.write_text(json.dumps(proposed))
-        result = self.run_cli('check', '--observation', observation, '--proposal', proposal)
+        result = self.check()
         self.assertEqual(result['issues'], [])
         self.assertEqual(result['proposed_additions']['code.coding']['version'], 'synthetic')
-        self.assertEqual(observation.read_bytes(), before[0])
+        self.assertEqual(result['unit']['status'], 'valid_syntax')
 
-    def test_explicit_bundled_package_and_official_translation_work(self):
+    def test_explicit_bundled_package_reports_pins_and_translation_members(self):
+        path = self.package / 'manifest.json'
+        before = path.read_bytes()
+        manifest = json.loads(before)
         result = self.search('Colesterol LDL', '--package', self.package)
-        self.assertEqual([item['code'] for item in result['candidates']], ['1234-5'])
+        candidate, = result['candidates']
+        self.assertEqual(candidate['code'], '1234-5')
+        self.assertEqual(candidate['provenance']['translation_members'], {'pt-BR': 'pt-BR.csv'})
+        pins = {'loinc_version': 'synthetic', 'ucum_version': 'test-1', 'vocabulary_version': '0.1.0',
+                'artifacts': manifest['artifacts'], 'manifest_sha256': hashlib.sha256(before).hexdigest()}
+        self.assertEqual(result['catalog'], dict(pins, diagnostics=[]))
+        self.assertEqual(self.check('--package', self.package)['catalog'], result['catalog'])
+        match = self.search('gordura ruim')['candidates'][0]['alias_matches'][0]
+        self.assertEqual(match['catalog'], pins)
+        self.assertFalse(match['revalidated'])
+        self.assertEqual(path.read_bytes(), before)
 
     def test_every_declared_artifact_including_notices_is_verified(self):
         for name in ('loinc.csv', 'pt-BR.csv', 'ucum.xml', 'aliases.json', 'mappings.json', 'LICENSES/synthetic.txt'):
@@ -178,6 +198,11 @@ class BundledTerminologyTest(unittest.TestCase):
         del manifest['artifacts']['aliases.json']
         path.write_text(json.dumps(manifest))
         self.assertIn('manifest', self.run_cli('search', '--package', self.package, '--text', 'LDL', success=False))
+        self.write_bundle()
+        manifest = json.loads(path.read_bytes())
+        del manifest['artifacts']['LICENSES/synthetic.txt']
+        path.write_text(json.dumps(manifest))
+        self.assertIn('manifest artifacts', self.run_cli('search', '--text', 'LDL', success=False))
 
     def test_bundle_symlinks_unknown_status_and_unknown_translation_fail_closed(self):
         path = self.package / 'aliases.json'
@@ -202,29 +227,76 @@ class BundledTerminologyTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('bundled_terminology', SCRIPT)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        for limits in ({'MAX_FILE': 10}, {'MAX_TOTAL': 10}, {'MAX_JSON': 10}):
-            with self.subTest(limits=limits), patch.multiple(module, **limits):
-                with self.assertRaisesRegex(ValueError, 'size limit'):
-                    module.load_package(self.package)
+        self.write_bundle(aliases=[])
+        manifest_path = self.package / 'manifest.json'
+        manifest_size = manifest_path.stat().st_size
+        artifacts = json.loads(manifest_path.read_bytes())['artifacts']
+        sizes = {name: (self.package / name).stat().st_size for name in artifacts}
+        self.assertGreater(manifest_size, max(sizes['aliases.json'], sizes['mappings.json']))
+        for constant, size in [('MAX_FILE', sizes['loinc.csv']), ('MAX_TOTAL', sum(sizes.values())),
+                               ('MAX_JSON', manifest_size)]:
+            with self.subTest(limit=constant):
+                with patch.object(module, constant, size):
+                    self.assertEqual(module.search(self.package, 'Colesterol LDL')['total_candidates'], 1)
+                with patch.object(module, constant, size - 1):
+                    with self.assertRaisesRegex(ValueError, '^input exceeds size limit$'):
+                        module.search(self.package, 'Colesterol LDL')
+        self.aliases[0]['source']['notes'] = 'x' * 1000
+        self.write_bundle()
+        alias_size = (self.package / 'aliases.json').stat().st_size
+        self.assertGreater(alias_size, manifest_path.stat().st_size)
+        with patch.object(module, 'MAX_JSON', alias_size):
+            self.assertEqual(module.search(self.package, 'gordura ruim')['total_candidates'], 2)
+        with patch.object(module, 'MAX_JSON', alias_size - 1):
+            with self.assertRaisesRegex(ValueError, '^input exceeds size limit$'):
+                module.search(self.package, 'gordura ruim')
 
     def test_full_package_preserves_compatible_aliases_and_uses_its_own_pins(self):
         package = self.full_package()
         result = self.search('gordura ruim', '--package', package)
         self.assertEqual([item['code'] for item in result['candidates']], ['1234-5', '3456-7'])
-        self.assertEqual(result['catalog']['loinc_version'], 'synthetic')
-        self.assertEqual(result['catalog']['diagnostics'], [])
-        self.assertEqual(result['candidates'][0]['provenance']['loinc_sha256'],
-                         hashlib.sha256((package / 'loinc.zip').read_bytes()).hexdigest())
+        candidate = result['candidates'][0]
+        manifest_bytes = (package / 'manifest.json').read_bytes()
+        zip_digest = hashlib.sha256((package / 'loinc.zip').read_bytes()).hexdigest()
+        pins = {'loinc_version': 'synthetic', 'ucum_version': 'test-1',
+                'artifacts': {'loinc.zip': zip_digest, 'ucum.xml': hashlib.sha256(XML).hexdigest()},
+                'manifest_sha256': hashlib.sha256(manifest_bytes).hexdigest()}
+        self.assertEqual(result['catalog'], dict(pins, diagnostics=[]))
+        checked = self.check('--package', package)
+        self.assertEqual(checked['catalog'], result['catalog'])
+        self.assertEqual(checked['issues'], [])
+        self.assertEqual(candidate['provenance'], {
+            'loinc_version': 'synthetic', 'loinc_sha256': zip_digest,
+            'translation_members': {'pt-BR': 'AccessoryFiles/LinguisticVariants/ptBR11LinguisticVariant.csv'},
+        })
+        self.assertEqual(candidate['translations']['pt-BR']['ConsumerName'], 'Invented ZIP display')
+        bundled_pins = self.check()['catalog']
+        self.assertEqual(dict(candidate['alias_matches'][0]['catalog'], diagnostics=[]), bundled_pins)
 
     def test_full_release_revalidates_aliases_and_records_both_pins(self):
-        result = self.search('gordura ruim', '--package', self.full_package(version='synthetic-new'))
+        conditions = {'lab': 'invented-lab', 'local_test': 'LDL1', 'specimen': 'Ser/Plas',
+                      'method': '', 'unit': 'mg/dL'}
+        rule = {'decision': 'approved', 'version': '1', 'loinc_version': 'synthetic',
+                'evidence': 'Synthetic reviewed mapping', 'approved_by': 'Invented human',
+                'approved_at': '2026-11-16', 'conditions': conditions, 'loinc': '1234-5', 'ucum': 'mg/dL'}
+        self.write_bundle(rules=[rule])
+        package = self.full_package(version='synthetic-new')
+        result = self.search('gordura ruim', '--package', package)
         self.assertEqual([item['code'] for item in result['candidates']], ['1234-5', '3456-7'])
         match = result['candidates'][0]['alias_matches'][0]
         self.assertTrue(match['revalidated'])
         self.assertEqual(match['catalog']['loinc_version'], 'synthetic')
         self.assertEqual(match['selected_loinc_version'], 'synthetic-new')
         self.assertEqual(result['catalog']['loinc_version'], 'synthetic-new')
-        self.assertEqual(self.search('LDL', '--package', self.root / 'full')['candidates'][0]['provenance']['loinc_version'], 'synthetic-new')
+        self.assertEqual(self.search('LDL', '--package', package)['candidates'][0]['provenance']['loinc_version'], 'synthetic-new')
+        context = dict(AXES, **conditions)
+        self.assertEqual(self.check(context=context, rule=rule)['rule_reuse'], 'eligible_for_human_review')
+        checked = self.check('--package', package, context=context, rule=rule)
+        self.assertEqual(checked['catalog'], result['catalog'])
+        self.assertEqual(checked['issues'], [])
+        self.assertEqual(checked['proposed_additions']['code.coding']['version'], 'synthetic-new')
+        self.assertEqual(checked['rule_reuse'], 'ineligible')
+        self.assertEqual(self.check('--package', package, context=context)['rule_reuse'], 'not_requested')
 
     def test_exact_alias_matches_precede_broad_native_hits_before_limiting(self):
         self.aliases.append(self.alias('crp', 'PCR', 'pt-BR', ['1234-5', '3456-7']))
@@ -261,13 +333,18 @@ class BundledTerminologyTest(unittest.TestCase):
         rows[0][2] = 'SCnc'
         rows[2][7] = 'DEPRECATED'
         rows = [row for row in rows if row[0] != '2345-6']
-        result = self.search('gordura ruim', '--package', self.full_package(version='synthetic-new', rows=rows))
+        package = self.full_package(version='synthetic-new', rows=rows)
+        result = self.search('gordura ruim', '--package', package)
         self.assertEqual(result['candidates'], [])
-        self.assertIn('catalog', result)
-        reasons = {(item['code'], item['reason']) for item in result['catalog']['diagnostics']}
-        self.assertIn(('1234-5', 'axes_mismatch'), reasons)
-        self.assertIn(('3456-7', 'status_mismatch'), reasons)
-        self.assertIn(('2345-6', 'code_absent'), reasons)
+        self.assertEqual(result['catalog']['diagnostics'], [
+            {'code': code, 'reason': reason, 'source_loinc_version': 'synthetic',
+             'selected_loinc_version': 'synthetic-new'}
+            for code, reason in [('1234-5', 'axes_mismatch'), ('2345-6', 'code_absent'), ('3456-7', 'status_mismatch')]
+        ])
+        checked = self.check('--package', package)
+        self.assertEqual(checked['catalog'], result['catalog'])
+        self.assertIn('incompatible: property contradicts LOINC axis', checked['issues'])
+        self.assertEqual(checked['proposed_additions'], {})
 
 
 if __name__ == '__main__':

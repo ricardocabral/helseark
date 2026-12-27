@@ -6,6 +6,7 @@ import json
 import os
 import re
 import stat
+from collections.abc import Iterator
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import cache
@@ -118,6 +119,29 @@ def at(value, pointer: str):
             require(isinstance(value, dict) and key in value, 'INVALID_POINTER')
             value = value[key]
     return value
+
+
+@dataclass(frozen=True)
+class ObservationTarget:
+    """An original Observation node and its location within the resource."""
+
+    node: dict
+    component_index: int | None
+
+    @property
+    def pointer(self) -> str:
+        return '' if self.component_index is None else f'/component/{self.component_index}'
+
+    @property
+    def code_pointer(self) -> str:
+        return self.pointer + '/code'
+
+
+def observation_targets(observation: dict) -> Iterator[ObservationTarget]:
+    """Yield the root followed by its inline components in their original order."""
+    yield ObservationTarget(observation, None)
+    for index, component in enumerate(observation.get('component', [])):
+        yield ObservationTarget(component, index)
 
 
 @cache

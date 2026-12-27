@@ -27,7 +27,7 @@ class ShippedVocabularyTest(unittest.TestCase):
         script = SKILL / 'scripts/terminology.py'
         for name, absolute, relative in (
             ('Basophils', '704-7', '706-2'), ('Eosinophils', '711-2', '713-8'),
-            ('Lymphocytes', '731-0', '736-9'), ('Monocytes', '742-7', '5905-5'),
+            ('Monocytes', '742-7', '5905-5'),
             ('Neutrophils', '751-8', '770-8'),
         ):
             for marker, expected in (('#', absolute), ('%', relative)):
@@ -40,7 +40,6 @@ class ShippedVocabularyTest(unittest.TestCase):
         script = SKILL / 'scripts/terminology.py'
         cases = {
             'Hemácias': {'789-8'}, 'Hematócrito': {'4544-3'}, 'Plaquetas': {'777-3'},
-            'Linfócitos': {'731-0', '736-9'}, 'Linfócitos %': {'736-9'},
             'Neutrófilos %': {'770-8'}, 'Glicemia média estimada': {'27353-2'},
             'Glicose': {'2345-7', '14749-6'}, 'Glicemia': {'2345-7', '1558-6'},
             'Sódio': {'2951-2'}, 'Potássio': {'2823-3'}, 'Ferritina': {'2276-4', '14723-1'},

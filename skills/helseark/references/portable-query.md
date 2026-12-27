@@ -27,11 +27,16 @@ and leaves the health folder unchanged.
 
 - `--test` searches code text and coding displays, ignoring accents and case.
   Inline components match their own codes. A match returns the whole Observation.
-- `--expand` adds offline English and Brazilian Portuguese terms and aliases.
-  For uncoded blood counts with a `%` or `#` search marker, the result's own
-  label or unit must distinguish percentage from absolute count. Treat
-  `vocabulary-retrieval-only` matches as candidates. The result reports the
-  catalog pin, expanded terms and codes, and whether expansion was truncated.
+- `--expand` adds offline English and Brazilian Portuguese terms and aliases
+  after coding filters and direct text matching. For a target with an explicit
+  LOINC code, expansion requires a candidate LOINC code that passes those
+  filters. For a target without a LOINC code, expansion can match its own
+  labels. This fallback uses the target's own label or unit to distinguish
+  percentage from absolute count for a `%` or `#` search. A bare term such as
+  `Linfócitos` can retrieve both. Treat `vocabulary-retrieval-only` matches as
+  candidates for human review and keep the original labels, codings and
+  quantities. The result reports the catalog pin, expanded terms and codes,
+  matched alias IDs and whether expansion was truncated.
 - `--code` and `--system` match literal values. If both are supplied they
   must match the same coding. `--method` and `--specimen` match source text
   or displays, ignoring accents and case.
@@ -43,8 +48,11 @@ and leaves the health folder unchanged.
 ## Read the result
 
 Use `record` and `reference` to find the Observation in
-`records/<record>/bundle.fhir.json`. `matches` identifies the matched code
-or component. Panel members and DiagnosticReport results are searchable
+`records/<record>/bundle.fhir.json`. A query without a test, code or system
+filter reports one `/code` match per returned Observation. Those filters
+check the Observation's code first, then its inline components in array
+order. A component match points to `/component/<index>/code` using its
+zero-based index. Panel members and DiagnosticReport results are searchable
 with their own context. `parents` reports incoming links from the same Bundle.
 
 Read the original FHIR fields for value, scale, comparator, unit, status,
@@ -54,3 +62,8 @@ in `evidence[].target.pointers` to find the precise source quote and locator.
 Resolve `sourceDocument` through `sources[record]`. Attachment URLs are
 relative to the accepted record directory. Read `evidence.md` there for
 human-readable citations and any fields without machine evidence.
+
+Coverage reports uncoded Observation and component codes, including those
+without a result, as `Observation/<id>#<code pointer>`. Overlap compares nodes
+with a value or data absence reason. It identifies them by the Bundle fullUrl
+followed by `#` for a root or `#/component/<index>` for an inline component.
