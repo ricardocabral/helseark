@@ -27,11 +27,16 @@ and leaves the health folder unchanged.
 
 - `--test` searches code text and coding displays, ignoring accents and case.
   Inline components match their own codes. A match returns the whole Observation.
-- `--expand` adds offline English and Brazilian Portuguese terms and aliases.
-  For uncoded blood counts with a `%` or `#` search marker, the result's own
-  label or unit must distinguish percentage from absolute count. Treat
-  `vocabulary-retrieval-only` matches as candidates. The result reports the
-  catalog pin, expanded terms and codes, and whether expansion was truncated.
+- `--expand` adds offline English and Brazilian Portuguese terms and aliases
+  after coding filters and direct text matching. For a target with an explicit
+  LOINC code, expansion requires a candidate LOINC code that passes those
+  filters. For a target without a LOINC code, expansion can match its own
+  labels. This fallback uses the target's own label or unit to distinguish
+  percentage from absolute count for a `%` or `#` search. A bare term such as
+  `Linfócitos` can retrieve both. Treat `vocabulary-retrieval-only` matches as
+  candidates for human review and keep the original labels, codings and
+  quantities. The result reports the catalog pin, expanded terms and codes,
+  matched alias IDs and whether expansion was truncated.
 - `--code` and `--system` match literal values. If both are supplied they
   must match the same coding. `--method` and `--specimen` match source text
   or displays, ignoring accents and case.
