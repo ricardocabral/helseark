@@ -4,7 +4,7 @@ import csv
 from pathlib import Path
 
 from history import current
-from portable import Invalid, Record, at, load_record, render, require, safe, walk
+from portable import Invalid, Record, at, load_record, observation_targets, render, require, safe, walk
 from validate import validate
 
 
@@ -20,9 +20,9 @@ def coverage(record: Record) -> dict:
                 cited.add((ref, pointer + suffix))
     for ref, resource in by_ref.items():
         if resource['resourceType'] == 'Observation':
-            for i, node in enumerate([resource, *resource.get('component', [])]):
-                if not any(c.get('system') and c.get('code') for c in node['code'].get('coding', [])):
-                    uncoded.append(ref + '#' + ('/component/' + str(i - 1) if i else '') + '/code')
+            for target in observation_targets(resource):
+                if not any(c.get('system') and c.get('code') for c in target.node['code'].get('coding', [])):
+                    uncoded.append(ref + '#' + target.code_pointer)
         for pointer, value in walk(resource):
             if (not isinstance(value, (list, dict)) and pointer not in ('/resourceType', '/id')
                     and (ref, pointer) not in cited):

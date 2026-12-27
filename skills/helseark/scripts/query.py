@@ -7,13 +7,14 @@ from collections import defaultdict
 import csv
 from dataclasses import dataclass
 from datetime import date
+from itertools import islice
 from pathlib import Path
 import re
 import unicodedata
 
 import terminology
 from history import current
-from portable import Invalid, Record, render, require
+from portable import Invalid, Record, observation_targets, render, require
 
 LOINC = 'http://loinc.org'
 DAY = re.compile(r'[0-9]{4}(?:-[0-9]{2}){0,2}')
@@ -164,13 +165,12 @@ def results(record: Record, args: argparse.Namespace, start: date, end: date,
         if args.specimen and not matches_text(
                 args.specimen, labels(specimen.get('type', {})) + [specimen_ref.get('display', '')]):
             continue
-        targets = [('/code', resource)]
-        if args.test or args.code or args.system:
-            targets.extend((f'/component/{i}/code', component)
-                           for i, component in enumerate(resource.get('component', [])))
+        targets = observation_targets(resource)
+        if not (args.test or args.code or args.system):
+            targets = islice(targets, 1)
         matches = []
-        for pointer, target in targets:
-            concept = target.get('code', {})
+        for target in targets:
+            concept = target.node.get('code', {})
             codings = [c for c in concept.get('coding', [])
                        if (args.code is None or c.get('code') == args.code)
                        and (args.system is None or c.get('system') == args.system)]
@@ -181,11 +181,11 @@ def results(record: Record, args: argparse.Namespace, start: date, end: date,
                 kind = 'coding' if args.code or args.system else 'all'
             elif matches_text(args.test, names):
                 kind = 'text'
-            elif expanded and matches_expansion(target, codings, names, expanded):
+            elif expanded and matches_expansion(target.node, codings, names, expanded):
                 kind = 'vocabulary-retrieval-only'
             else:
                 continue
-            matches.append({'pointer': pointer, 'kind': kind})
+            matches.append({'pointer': target.code_pointer, 'kind': kind})
         if matches:
             rows.append({'record': record.version, 'reference': reference, 'observation': resource,
                          'matches': matches, 'datePrecision': when[0], 'dateRelation': when[1],

@@ -1,5 +1,4 @@
 """Check the invented multi-domain draft through the offline portable validator."""
-from copy import deepcopy
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -11,9 +10,8 @@ import unittest
 
 SKILL = Path(__file__).resolve().parents[1] / 'skills/helseark'
 sys.path.insert(0, str(SKILL / 'scripts'))
-from duplicates import compare
 from history import current, inventory
-from portable import Invalid, load_record, source_path
+from portable import Invalid, load_record, render, source_path
 from validate import validate
 
 
@@ -201,19 +199,91 @@ class PortableCheckupTests(unittest.TestCase):
             with self.assertRaisesRegex(Invalid, 'UNBOUND_SOURCE'):
                 current(records, PERSON)
 
-    def test_overlap_checks_periods_and_only_actual_panel_results(self):
-        other = deepcopy(self.record)
-        albumin, = self.members('Observation', '24-hour urine albumin')
-        ref = 'urn:uuid:' + albumin['id']
-        other.resources[ref]['effectivePeriod'] = dict(reversed(albumin['effectivePeriod'].items()))
-        other.resources[ref]['valueQuantity'] = dict(reversed(albumin['valueQuantity'].items()))
-        report, = compare(self.record, [other])
-        matches = {m['draft']: m['sameValueFields'] for m in report['possibleRepeatsOrConflicts']}
-        self.assertTrue(matches[ref + '#'])
+    def test_observation_targets_in_query_coverage_and_overlap(self):
         panel, = self.members('Observation', 'Baseline spirometry')
-        prefix = 'urn:uuid:' + panel['id'] + '#'
-        self.assertNotIn(prefix, matches)
-        self.assertTrue(matches[prefix + '/component/0'])
+        standalone, = self.members('Observation', '24-hour urine albumin')
+        panel_ref = 'urn:uuid:' + panel['id']
+        standalone_ref = 'urn:uuid:' + standalone['id']
+        lab_report, = self.members('DiagnosticReport', 'Checkup laboratory report')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / 'checkup'
+            shutil.copytree(EXAMPLE, root)
+            draft = root / 'drafts/combined'
+            records = root / 'records'
+            accepted = records / 'combined'
+            record = load_record(draft, PERSON)
+            parts = record.resources[panel_ref]['component']
+            for part in parts:
+                part['code']['text'] = 'Spirometry ' + part['code']['text']
+            parts[0]['code']['coding'] = [{'system': 'urn:local', 'code': 'A'}]
+            del parts[2]['valueQuantity']
+            del parts[3]['valueQuantity']
+            parts[3]['dataAbsentReason'] = {'text': 'Not reported'}
+            (draft / 'bundle.fhir.json').write_text(render(record.bundle), encoding='utf-8')
+
+            shutil.copytree(draft, accepted)
+            parts[1]['valueQuantity']['value'] = Decimal('3.42')
+            accepted_standalone = record.resources[standalone_ref]
+            for field in ('effectivePeriod', 'valueQuantity'):
+                accepted_standalone[field] = dict(reversed(standalone[field].items()))
+            (accepted / 'bundle.fhir.json').write_text(render(record.bundle), encoding='utf-8')
+            decision = dict(version=1, record=accepted.name, personId=PERSON, date='2026-05-01',
+                            reviewer='Synthetic reviewer', decision='approved', concerns=[],
+                            files=inventory(accepted))
+            (accepted / 'acceptance.json').write_text(render(decision), encoding='utf-8')
+            original = {p: p.read_bytes() for p in root.rglob('*') if p.is_file()}
+
+            def run(tool, *args):
+                result = subprocess.run([sys.executable, '-B', SKILL / 'scripts' / (tool + '.py'),
+                                         *args, '--person', PERSON], capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                return json.loads(result.stdout, parse_float=Decimal)
+
+            rows = {r['reference']: r for r in run('query', records)['results']}
+            for ref in (panel_ref, standalone_ref):
+                self.assertEqual(rows[ref]['matches'], [{'pointer': '/code', 'kind': 'all'}])
+            text_match, = run('query', records, '--test', 'spirometry')['results']
+            self.assertEqual(text_match['matches'], [
+                {'pointer': pointer, 'kind': 'text'} for pointer in
+                ('/code', '/component/0/code', '/component/1/code', '/component/2/code', '/component/3/code')
+            ])
+            self.assertEqual(text_match['observation'], rows[panel_ref]['observation'])
+            coded, = run('query', records, '--code', 'A', '--system', 'urn:local')['results']
+            self.assertEqual(coded['matches'], [{'pointer': '/component/0/code', 'kind': 'coding'}])
+            albumin, = run('query', records, '--test', '24-hour urine albumin',
+                           '--from', '2026-04-18', '--to', '2026-04-18')['results']
+            self.assertEqual(albumin['matches'], [{'pointer': '/code', 'kind': 'text'}])
+            self.assertEqual(albumin['observation']['effectivePeriod'], standalone['effectivePeriod'])
+            self.assertEqual((albumin['datePrecision'], albumin['dateRelation']), ('period', 'overlap'))
+            self.assertEqual(albumin['parents'], [
+                {'reference': 'urn:uuid:' + lab_report['id'], 'pointer': '/result/2',
+                 'code': lab_report['code'], 'status': lab_report['status']},
+            ])
+
+            report, = run('coverage', draft)['reports']
+            panel_target, standalone_target = ('Observation/' + r['id'] for r in (panel, standalone))
+            uncoded = [p for p in report['uncoded'] if p.partition('#')[0] in (panel_target, standalone_target)]
+            self.assertEqual(uncoded, [
+                standalone_target + '#/code',
+                panel_target + '#/code',
+                panel_target + '#/component/1/code',
+                panel_target + '#/component/2/code',
+                panel_target + '#/component/3/code',
+            ])
+
+            candidate, = run('duplicates', draft, '--records', records)['candidates']
+            self.assertTrue(candidate['sameSource'])
+            matches = candidate['possibleRepeatsOrConflicts']
+            self.assertEqual([m for m in matches
+                              if m['draft'].partition('#')[0] in (panel_ref, standalone_ref)], [
+                {'draft': ref, 'record': ref, 'sameValueFields': same} for ref, same in (
+                    (standalone_ref + '#', True),
+                    (panel_ref + '#/component/0', True),
+                    (panel_ref + '#/component/1', False),
+                    (panel_ref + '#/component/3', True),
+                )
+            ])
+            self.assertEqual({p: p.read_bytes() for p in root.rglob('*') if p.is_file()}, original)
 
     def test_answers_history_and_recommendation_keep_their_attribution(self):
         answers, = self.members('QuestionnaireResponse')

@@ -8,8 +8,8 @@ import unicodedata
 
 from history import current
 from inspect_pdf import poppler
-from portable import (MAX_SOURCE, Invalid, Record, load_record, read_bytes, render,
-                      require, safe, sha256, source_path, walk)
+from portable import (MAX_SOURCE, Invalid, Record, load_record, observation_targets,
+                      read_bytes, render, require, safe, sha256, source_path, walk)
 from validate import validate
 
 
@@ -46,16 +46,16 @@ def measurements(record: Record):
         if not day and not (period.get('start') or period.get('end')):
             continue
         when = day[:10] if day else (period.get('start'), period.get('end'))
-        for i, node in enumerate([obs, *obs.get('component', [])]):
+        for target in observation_targets(obs):
+            node = target.node
             # A panel without a value is not a result to compare.
             values = {k: v for k, v in node.items() if k.startswith('value') or k == 'dataAbsentReason'}
             if not values:
                 continue
-            pointer = f'/component/{i-1}' if i else ''
             unit = node.get('valueQuantity', {}).get('unit')
             # Compare scalars by path to preserve decimal scale but ignore JSON key order.
             fields = {path: render(v) for path, v in walk(values) if not isinstance(v, (dict, list))}
-            yield url + '#' + pointer, keys(node['code']), when, unit, fields
+            yield url + '#' + target.pointer, keys(node['code']), when, unit, fields
 
 
 def compare(draft: Record, accepted: list[Record], inspect: bool = False) -> list[dict]:

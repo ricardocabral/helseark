@@ -43,8 +43,11 @@ and leaves the health folder unchanged.
 ## Read the result
 
 Use `record` and `reference` to find the Observation in
-`records/<record>/bundle.fhir.json`. `matches` identifies the matched code
-or component. Panel members and DiagnosticReport results are searchable
+`records/<record>/bundle.fhir.json`. A query without a test, code or system
+filter reports one `/code` match per returned Observation. Those filters
+check the Observation's code first, then its inline components in array
+order. A component match points to `/component/<index>/code` using its
+zero-based index. Panel members and DiagnosticReport results are searchable
 with their own context. `parents` reports incoming links from the same Bundle.
 
 Read the original FHIR fields for value, scale, comparator, unit, status,
@@ -54,3 +57,8 @@ in `evidence[].target.pointers` to find the precise source quote and locator.
 Resolve `sourceDocument` through `sources[record]`. Attachment URLs are
 relative to the accepted record directory. Read `evidence.md` there for
 human-readable citations and any fields without machine evidence.
+
+Coverage reports uncoded Observation and component codes, including those
+without a result, as `Observation/<id>#<code pointer>`. Overlap compares nodes
+with a value or data absence reason. It identifies them by the Bundle fullUrl
+followed by `#` for a root or `#/component/<index>` for an inline component.
