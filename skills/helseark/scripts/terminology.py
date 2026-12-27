@@ -73,6 +73,7 @@ RESOURCE_REFERENCE = re.compile(r'([A-Z][A-Za-z]+/[A-Za-z0-9.-]+)(?:/_history/([
 REST_FULL_URL = re.compile(r'(https?://[^?#]+/)[A-Z][A-Za-z]+/[A-Za-z0-9.-]+')
 NAMES = ('LONG_COMMON_NAME', 'SHORTNAME', 'RELATEDNAMES2', 'LinguisticVariantDisplayName')
 NAMESPACE = 'http://unitsofmeasure.org/ucum-essence'
+LOINC = 'http://loinc.org'
 DEFAULT_PACKAGE = Path(__file__).resolve().parents[1] / 'vocabulary'
 
 
@@ -482,9 +483,17 @@ def load_package(package: Path | None = None) -> _Catalog:
     return catalog
 
 
+def _fold(text: str) -> str:
+    return ''.join(c for c in unicodedata.normalize('NFKD', text.casefold()) if not unicodedata.combining(c))
+
+
+def normalize_text(text: str) -> str:
+    """Fold case, accents and whitespace while retaining punctuation."""
+    return ' '.join(_fold(text).split())
+
+
 def tokens(text: str) -> set[str]:
-    plain = ''.join(c for c in unicodedata.normalize('NFKD', text.casefold()) if not unicodedata.combining(c))
-    return set(re.findall(r'[^\W_]+|[%#+/<>=]', plain))
+    return set(re.findall(r'[^\W_]+|[%#+/<>=]', _fold(text)))
 
 
 def search(package: Path | None = None, text: str = '', limit: int = 20,
@@ -539,6 +548,57 @@ def search(package: Path | None = None, text: str = '', limit: int = 20,
                                                                 'DisplayName', 'LinguisticVariantDisplayName'))
         response['terms'] = sorted(terms - {''})
     return response
+
+
+class RetrievalExpansion:
+    """Prepare reusable label and code matches with a report of catalog provenance."""
+
+    def __init__(self, text: str):
+        """Search the offline default catalog once for this query text."""
+        found = search(text=text, limit=100, include_terms=True)
+        candidates = found['candidates']
+        codes = {candidate['code'] for candidate in candidates}
+        aliases = {alias['id'] for candidate in candidates for alias in candidate['alias_matches']}
+        axes = [candidate['axes'] for candidate in candidates]
+        names = set(found['terms'])
+        # A fraction component such as Lymphocytes/Leukocytes may be printed
+        # as just Lymphocytes with the percentage in valueQuantity.
+        names.update(axis['component'].removesuffix('/Leukocytes') for axis in axes
+                     if (axis['system'], axis['property']) == ('Bld', 'NFr'))
+        counts = {(axis['system'], axis['property']) for axis in axes}
+        self._counts = ({property_code for _, property_code in counts}
+                        if counts <= {('Bld', 'NCnc'), ('Bld', 'NFr')} else set())
+        self._codes = codes
+        self._terms = {frozenset(tokens(name)) for name in names}
+        self._explicit_absolute = '#' in text
+        self.metadata = {'purpose': 'retrieval-only', 'catalog': found['catalog'],
+                         'codes': sorted(codes), 'terms': sorted(names), 'aliasIds': sorted(aliases),
+                         'truncated': found['truncated']}
+
+    def matches(self, target: dict, codings: list[dict], names: list[str]) -> bool:
+        """Use the caller's filtered codings and labels for one Observation target."""
+        if not self._codes:
+            return False
+        # An explicit LOINC code takes precedence even if filters exclude it.
+        if any(c.get('system') == LOINC and c.get('code') for c in target['code'].get('coding', [])):
+            return any(c.get('system') == LOINC and c.get('code') in self._codes for c in codings)
+        labels = [frozenset(tokens(name)) for name in names if name]
+        if not self._counts:
+            return any(label in self._terms for label in labels)
+
+        # A shared label such as “Neutrophils” can describe either quantity.
+        # Count markers come from this target's own labels and unit.
+        quantity = target.get('valueQuantity', {})
+        units = {normalize_text(quantity[key]) for key in ('unit', 'code') if quantity.get(key)}
+        markers = set().union(*labels)
+        fraction = bool((units | markers) & {'%', 'percent', 'percentage', 'percentual', 'pct'})
+        absolute = bool(markers & {'#', 'absolute', 'absoluto', 'absolutos', 'abs'}) or any(
+            re.fullmatch(r'(?:10[*^]?[0-9]+|cells|celulas|#|k)?/(?:[uμ]?l|mm3)', unit) for unit in units)
+        if self._counts == {'NFr'} and (not fraction or absolute):
+            return False
+        if self._counts == {'NCnc'} and (fraction or (self._explicit_absolute and not absolute)):
+            return False
+        return any(label in self._terms or label - {'%', '#'} in self._terms for label in labels)
 
 
 def unit_syntax(code: str, atoms: dict, prefixes: set) -> dict:
