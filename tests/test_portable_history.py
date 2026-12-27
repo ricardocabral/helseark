@@ -108,7 +108,6 @@ class HistoryTests(unittest.TestCase):
         report = self.cli('coverage', self.records)['reports'][0]
         self.assertEqual(len(report['uncoded']), 1)
         self.assertIsNone(report['pageCount'])
-        self.assertEqual(report['withoutMachineEvidence'], [])
         self.assertEqual(original, {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
 
     def test_different_files_with_conflicting_values_remain_candidates(self):
@@ -120,7 +119,6 @@ class HistoryTests(unittest.TestCase):
         result = self.cli('duplicates', self.draft, '--records', self.records)
         self.assertFalse(result['candidates'][0]['sameSource'])
         self.assertFalse(result['candidates'][0]['possibleRepeatsOrConflicts'][0]['sameValueFields'])
-        self.assertTrue(self.cli('coverage', self.draft)['reports'][0]['withoutMachineEvidence'])
 
     def test_decimal_scale_change_is_visible_in_overlap_report(self):
         self.accept_synthetic('old')
@@ -130,6 +128,33 @@ class HistoryTests(unittest.TestCase):
         result = self.cli('duplicates', self.draft, '--records', self.records)
         match, = result['candidates'][0]['possibleRepeatsOrConflicts']
         self.assertFalse(match['sameValueFields'])
+
+    def test_coverage_reports_the_current_version_after_a_correction(self):
+        path = self.draft / 'evidence.json'
+        evidence = json.loads(path.read_bytes())
+        observation = 'Observation/22222222-2222-4222-8222-222222222222'
+        for name, pointer, predecessor in [('v1', '/status', None), ('v2', '/code/text', 'v1')]:
+            entries = [e for e in evidence['entries'] if e['target'] != {
+                'reference': observation, 'pointers': [pointer]}]
+            path.write_text(json.dumps(dict(evidence, entries=entries)))
+            self.accept_synthetic(name, predecessor)
+        output = self.cli('coverage', self.records)
+        report, = output['reports']
+        self.assertEqual(report['record'], 'v2')
+        self.assertEqual(report['warnings'], ['MANUAL_FIELD_REVIEW', 'NO_IMPORT_MANIFEST', 'TRANSFORMATION_REVIEW'])
+        self.assertEqual(report['withoutMachineEvidence'], [observation + '#/code/text'])
+
+    def test_coverage_checks_the_superseded_version_even_after_loading_its_successor(self):
+        path = self.draft / 'bundle.fhir.json'
+        original = path.read_text()
+        path.write_text(original.replace('0.050', '0.05'))
+        self.accept_synthetic('older')
+        path.write_text(original)
+        self.accept_synthetic('newer', 'older')
+        result = subprocess.run([sys.executable, '-B', str(SCRIPTS / 'coverage.py'), self.records,
+                                 '--person', PERSON], capture_output=True, cwd=self.root)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(json.loads(result.stdout), {'error': 'SOURCE_TOKEN_MISMATCH'})
 
     def test_coverage_does_not_bypass_history_for_an_unreviewed_record(self):
         target = self.records / 'unreviewed'
