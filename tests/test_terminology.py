@@ -43,8 +43,8 @@ class TerminologyTest(unittest.TestCase):
         self.make_archive()
         self.package = self.root / 'package'
 
-    def make_archive(self, rows=None, extra=None):
-        with zipfile.ZipFile(self.archive, 'w') as archive:
+    def make_archive(self, rows=None, extra=None, *, compression=zipfile.ZIP_STORED):
+        with zipfile.ZipFile(self.archive, 'w', compression=compression) as archive:
             archive.writestr('LoincTable/Loinc.csv', table(HEADERS, ROWS if rows is None else rows))
             archive.writestr('AccessoryFiles/LinguisticVariants/ptBR11LinguisticVariant.csv', table(['LOINC_NUM', 'LONG_COMMON_NAME', 'SHORTNAME', 'LinguisticVariantDisplayName'], [['1234-5', 'Colesterol LDL massa', 'LDL', 'Colesterol LDL']]))
             archive.writestr('LoincLicense.txt', 'Synthetic license fixture')
@@ -103,18 +103,27 @@ class TerminologyTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('terminology', SCRIPT)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.make_archive(extra=('AccessoryFiles/Unused.csv', 'x' * 10000))
+        rows = [list(row) for row in ROWS]
+        rows[0][10] = ' invented' * 1000
+        self.make_archive(rows, extra=('AccessoryFiles/Unused.csv', 'x' * 20000),
+                          compression=zipfile.ZIP_DEFLATED)
+        self.install()
         with zipfile.ZipFile(self.archive) as archive:
             core_size = archive.getinfo('LoincTable/Loinc.csv').file_size
             selected_size = core_size + archive.getinfo('AccessoryFiles/LinguisticVariants/ptBR11LinguisticVariant.csv').file_size
-        with patch.object(module, 'MAX_FILE', core_size), patch.object(module, 'MAX_TOTAL', selected_size):
-            catalog, translations = module.load_loinc(self.archive.read_bytes())
-        self.assertEqual(set(catalog), {row[0] for row in ROWS})
-        self.assertEqual(set(translations), {'pt-BR'})
-        for file_limit, total_limit in ((core_size - 1, selected_size), (core_size, selected_size - 1)):
-            with patch.object(module, 'MAX_FILE', file_limit), patch.object(module, 'MAX_TOTAL', total_limit):
-                with self.assertRaisesRegex(ValueError, 'ZIP exceeds size limit'):
-                    module.load_loinc(self.archive.read_bytes())
+        # Leave room for the compressed artifacts so only ZIP member limits apply.
+        self.assertLess(self.archive.stat().st_size, core_size)
+        self.assertLess(self.archive.stat().st_size + self.xml.stat().st_size, selected_size)
+        with patch.object(module, 'DEFAULT_PACKAGE', self.root / 'no-default-package'):
+            with patch.multiple(module, MAX_FILE=core_size, MAX_TOTAL=selected_size):
+                result = module.search(self.package, 'Colesterol LDL')
+                self.assertEqual([row['code'] for row in result['candidates']], ['1234-5'])
+                self.assertIn('pt-BR', result['candidates'][0]['translations'])
+            for file_limit, total_limit in ((core_size - 1, selected_size), (core_size, selected_size - 1)):
+                with self.subTest(file_limit=file_limit, total_limit=total_limit), \
+                        patch.multiple(module, MAX_FILE=file_limit, MAX_TOTAL=total_limit):
+                    with self.assertRaisesRegex(ValueError, '^ZIP exceeds size limit$'):
+                        module.search(self.package, 'Colesterol LDL')
 
     def test_search_finds_translated_components_with_empty_full_names(self):
         with zipfile.ZipFile(self.archive, 'w') as archive:
