@@ -42,10 +42,18 @@ python3 scripts/terminology.py search \
 
 Use a new destination with an existing parent. Installation retains pinned
 artifact bytes and a manifest. With `--package`, the selected package supplies
-the definitions. Bundled aliases carry forward only when the code, active
-status and six axes match the selected release. Keep the pins and inspect any
-suppressed candidates. Full packages are parsed in memory. If the package
-format or size is unsupported, report the limitation and retain uncoded text.
+the LOINC definitions, translations and UCUM data. Search and check report
+the same selected releases, artifact digests, manifest digest and compatibility
+diagnostics in `catalog`. Search candidates also identify the selected LOINC
+artifact and the member names for their translations.
+
+Bundled aliases carry forward only when the code, active status and six axes
+match the selected release. Each resulting `alias_matches` entry retains the
+bundled catalog pins and records the selected LOINC version. Keep the pins and
+inspect diagnostics for suppressed alias candidates. A new release requires
+reassessing any human-approved mapping rule. Full packages are parsed in memory.
+If the package format or size is unsupported, report the limitation and retain
+uncoded text.
 
 For optional acquisition, use your own LOINC account and accept its terms.
 The [download helper](../scripts/loinc_download.py) prompts for credentials
