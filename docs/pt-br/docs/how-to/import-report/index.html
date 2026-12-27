@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Crie um rascunho a partir de um laudo · Helseark</title>
+  <meta name="description" content="Prepare um rascunho em FHIR com citações a partir de um PDF de laboratório ou de uma anotação pessoal.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/pt-br/docs/how-to/import-report/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/import-report/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/import-report/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Crie um rascunho a partir de um laudo · Helseark">
+  <meta property="og:description" content="Prepare um rascunho em FHIR com citações a partir de um PDF de laboratório ou de uma anotação pessoal.">
+  <meta property="og:url" content="https://helseark.com/pt-br/docs/how-to/import-report/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Pular para o conteúdo</a>
+  <header>
+    <a class="brand" href="/"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Navegação do site">
+      <a href="/pt-br/docs/">Manual</a>
+      <a href="/docs/how-to/import-report/" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Caminho da página">
+  <ul><li><a href="/pt-br/docs/">Manual</a></li><li><a href="/pt-br/docs/how-to/">Guias práticos</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Crie um rascunho a partir de um laudo</h1>
+<p class="handbook-lead">Prepare um rascunho em FHIR com citações a partir de um PDF de laboratório ou de uma anotação pessoal.</p>
+
+<ol>
+  <li>Escolha uma pessoa, uma pasta privada fora do repositório e da skill e o documento que o agente pode ler. Confirme o perfil antes de salvá-lo. Confirme separadamente a quem pertence o laudo usando os dados de identificação na fonte. Resolva informações de identidade ausentes ou conflitantes antes de seguir.</li>
+  <li>Para uma anotação sem identificação, forneça uma declaração que identifique o texto, o autor e o ID da pessoa selecionada. Guarde a declaração como evidência. Se uma página do PDF estiver ilegível, preserve o original e forneça uma exportação legível separada ou uma transcrição identificada como tal.</li>
+  <li>Peça ao Helseark para manter os bytes originais em <code>sources/</code> e criar uma nova pasta <code>drafts/NAME/</code> com um Bundle FHIR, trechos literais e suas localizações, e uma nota com as pendências. Inspecione as páginas do PDF visualmente e indique quais foram lidas, omitidas ou estavam ilegíveis.</li>
+  <li>Abra os arquivos e <a href="/pt-br/docs/how-to/review-draft/">revise o rascunho</a>. Use as <a href="/pt-br/docs/reference/portable-tools/">ferramentas opcionais</a> para inspecionar o texto, validar arquivos e verificar cobertura ou sobreposição se tiver as dependências e permissões necessárias.</li>
+</ol>
+<p><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/prompts/extract.md">Instruções de extração para o agente</a></p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Tópicos do manual">
+    <ul><li><a href="/pt-br/docs/tutorials/">Tutoriais</a></li><li><a href="/pt-br/docs/how-to/">Guias práticos</a><ul><li><a href="/pt-br/docs/how-to/install/">Instale o Helseark no seu agente</a></li><li><a href="/pt-br/docs/how-to/import-report/" aria-current="page">Crie um rascunho a partir de um laudo</a></li><li><a href="/pt-br/docs/how-to/review-draft/">Revise e aceite um rascunho</a></li><li><a href="/pt-br/docs/how-to/query-records/">Consulte um resultado revisado</a></li><li><a href="/pt-br/docs/how-to/correct-record/">Corrija um registro aceito</a></li><li><a href="/pt-br/docs/how-to/review-coding/">Revise uma proposta de código</a></li></ul></li><li><a href="/pt-br/docs/reference/">Referência</a></li><li><a href="/pt-br/docs/explanation/">Explicações</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Ajuda</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Política de segurança</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">Licença MIT</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,230 @@
+/* Extends the published Helseark typography and color tokens in /site.css. */
+.handbook {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.handbook main { flex: 1 }
+.handbook .handbook-skip {
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  top: 0;
+  transform: translateY(-120%);
+  padding: 12px;
+  background: var(--sheet);
+  color: var(--green);
+}
+.handbook .handbook-skip:focus { transform: translateY(0) }
+.handbook .handbook-header-nav {
+  display: flex;
+  position: static;
+  padding: 0;
+  gap: clamp(10px, 3vw, 32px);
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.handbook .handbook-header-nav a {
+  height: auto;
+  min-height: 44px;
+  padding: 0;
+}
+.handbook a[aria-current="page"] { color: var(--green); font-weight: 700 }
+
+.handbook-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 60px);
+  align-items: center;
+  padding: 56px 0 40px;
+  border-bottom: var(--rule);
+}
+.handbook h1 { font-size: clamp(36px, 5vw, 64px) }
+.handbook h2 { font-size: clamp(25px, 3vw, 34px) }
+.handbook p { text-wrap: wrap }
+.handbook .handbook-lead {
+  max-width: 54ch;
+  margin: 16px 0 0;
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.6;
+}
+.handbook-start {
+  padding: clamp(20px, 3vw, 32px);
+  background: var(--sheet);
+  border: var(--rule);
+  border-radius: 12px;
+}
+.handbook-start p { margin: 8px 0 16px }
+.handbook-start .primary { min-height: 44px }
+
+.handbook-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 28px 0 52px;
+}
+.handbook .handbook-card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: clamp(18px, 3vw, 28px);
+  background: var(--sheet);
+  border: var(--rule);
+  border-radius: 12px;
+}
+.handbook-card h2 a,
+.handbook-entries h2 a { font: inherit }
+.handbook-card svg { width: 24px; height: 24px; color: var(--green) }
+.handbook-card ul {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+.handbook .handbook-card li a,
+.handbook-entries li a { margin: 0; color: var(--green) }
+
+.handbook .handbook-breadcrumb,
+.handbook .handbook-sidebar {
+  display: block;
+  position: static;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.handbook-breadcrumb ul,
+.handbook-sidebar ul,
+.handbook-entries { margin: 0; padding: 0; list-style: none }
+.handbook .handbook-breadcrumb { margin-top: 20px }
+.handbook-breadcrumb ul { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.handbook-breadcrumb li + li { padding-left: 12px; border-left: var(--rule) }
+.handbook .handbook-breadcrumb a,
+.handbook .handbook-sidebar a {
+  height: auto;
+  min-height: 28px;
+  margin: 0;
+  padding: 3px 0;
+}
+.handbook-layout {
+  display: grid;
+  grid-template-columns: minmax(185px, 225px) minmax(0, 760px);
+  column-gap: clamp(26px, 5vw, 68px);
+  align-items: start;
+  padding: 24px 0 56px;
+}
+.handbook-article { grid-column: 2; grid-row: 1; min-width: 0; overflow-wrap: anywhere }
+.handbook .handbook-sidebar {
+  grid-column: 1;
+  grid-row: 1;
+  padding-top: 8px;
+}
+.handbook-sidebar > ul { border-top: var(--rule) }
+.handbook-sidebar > ul > li { border-bottom: var(--rule); padding: 7px 0 }
+.handbook .handbook-sidebar > ul > li > a { font-weight: 700 }
+.handbook-sidebar li ul { padding-left: 12px; margin: 3px 0; border-left: var(--rule) }
+.handbook-sidebar li li { margin: 2px 0 }
+
+.handbook-article > * + * { margin-top: 16px }
+.handbook-article > h2 { margin-top: 32px }
+.handbook-article > .handbook-lead { margin-bottom: 24px }
+.handbook-article ol, .handbook-article ul:not(.handbook-entries) {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding-left: 24px;
+}
+.handbook-article ol { list-style: decimal }
+.handbook-article ol ::marker { font-weight: 700; color: var(--green) }
+.handbook-article :is(p, dd, td, ul, ol) a {
+  display: inline;
+  margin: 0;
+  color: var(--green);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.handbook-article a:hover { color: var(--ink) }
+.handbook-article pre {
+  border: var(--rule);
+  border-radius: 8px;
+  background: var(--sheet);
+  padding: 13px 16px;
+}
+.handbook-article :not(pre) > code {
+  padding: .05em .25em;
+  background: #e8eddf;
+  color: var(--ink);
+  border-radius: 3px;
+}
+.handbook-entries > li { border-top: var(--rule); padding: 16px 0 }
+.handbook-entries > li:last-child { border-bottom: var(--rule) }
+.handbook .handbook-entries li p { margin-top: 4px }
+
+.handbook-lookup {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.6fr);
+  border-top: var(--rule);
+  margin-bottom: 0;
+}
+.handbook-lookup dt, .handbook-lookup dd { padding: 10px 0; border-bottom: var(--rule) }
+.handbook-lookup dt { padding-right: 12px; font-weight: 700 }
+.handbook-lookup dd { margin: 0; color: var(--text) }
+
+.handbook-article table { width: 100%; border-collapse: collapse; table-layout: fixed }
+.handbook-article caption { text-align: left; font-weight: 700; padding-bottom: 8px }
+.handbook-article th, .handbook-article td {
+  border-bottom: var(--rule);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+.handbook-article thead { background: var(--sheet) }
+.handbook-article thead th:first-child { width: 42% }
+.handbook-article th[scope="row"] { font-weight: 600 }
+
+.handbook .handbook-diagram { padding: 16px clamp(12px, 3vw, 24px) }
+.handbook-diagram svg {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  margin-inline: auto;
+  font: 700 14px Manrope, sans-serif;
+}
+.handbook-diagram svg rect { fill: #e8eddf; stroke: var(--green); stroke-width: 1 }
+.handbook-diagram svg text { fill: var(--ink); stroke: none; text-anchor: middle }
+.handbook-diagram .diagram-arrow { color: var(--green) }
+.handbook-diagram .diagram-code { font: 400 13px var(--mono) }
+.handbook-diagram figcaption {
+  display: block;
+  margin-top: 6px;
+  color: var(--text);
+  font: 400 14px/1.5 Manrope, sans-serif;
+  text-align: center;
+}
+
+@media (max-width: 880px) {
+  .handbook-hero,
+  .handbook-layout { grid-template-columns: 1fr }
+  .handbook-article { grid-column: 1 }
+  .handbook .handbook-sidebar {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 32px;
+    padding: 0;
+  }
+  .handbook-hero { padding-top: 40px }
+}
+@media (max-width: 560px) {
+  .handbook-cards { grid-template-columns: 1fr }
+  .handbook-lookup { display: block }
+  .handbook-lookup dt { border-bottom: 0; padding-bottom: 2px }
+  .handbook-lookup dd { padding-top: 0 }
+}
+@media (max-width: 360px) {
+  .handbook .handbook-header-nav a { font-size: 13px }
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Terminologia offline · Helseark</title>
+  <meta name="description" content="Consulte o conteúdo do vocabulário incluído e os dados registrados em uma proposta de mapeamento.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/pt-br/docs/reference/terminology/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/terminology/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/terminology/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Terminologia offline · Helseark">
+  <meta property="og:description" content="Consulte o conteúdo do vocabulário incluído e os dados registrados em uma proposta de mapeamento.">
+  <meta property="og:url" content="https://helseark.com/pt-br/docs/reference/terminology/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Pular para o conteúdo</a>
+  <header>
+    <a class="brand" href="/"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Navegação do site">
+      <a href="/pt-br/docs/">Manual</a>
+      <a href="/docs/reference/terminology/" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Caminho da página">
+  <ul><li><a href="/pt-br/docs/">Manual</a></li><li><a href="/pt-br/docs/reference/">Referência</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Terminologia offline</h1>
+<p class="handbook-lead">Consulte o conteúdo do vocabulário incluído e os dados registrados em uma proposta de mapeamento.</p>
+
+<h2>Catálogos e busca</h2>
+<p>A skill inclui um subconjunto do LOINC 2.83, variantes em português brasileiro, aliases de busca do Janusmed e definições do UCUM 2.2. A busca e a verificação funcionam offline. É possível obter separadamente um ZIP oficial completo do LOINC e instalá-lo em um diretório local privado de catálogos.</p>
+<dl class="handbook-lookup">
+  <dt><code>terminology.py search</code></dt><dd>Recupera termos candidatos com variantes linguísticas e aliases. Os filtros permitem restringir por propriedade, sistema, tempo, escala ou método quando esses dados são conhecidos.</dd>
+  <dt><code>terminology.py check</code></dt><dd>Verifica a proposta com a Observation ou o componente selecionado e com o catálogo. Retorna as adições suportadas, problemas e identificadores dos catálogos. Os arquivos do registro ficam intactos.</dd>
+  <dt>Proposta de mapeamento</dt><dd>Registra o candidato LOINC e o UCUM opcional, citações do contexto e da unidade original, alternativas, justificativa e os identificadores das versões e dos arquivos usados.</dd>
+</dl>
+<p>Aliases ajudam a encontrar candidatos. Uma pessoa verifica se o contexto sustenta o código proposto. O nome e a unidade originais permanecem em FHIR quando códigos revisados são adicionados. As quantidades permanecem nas unidades da fonte.</p>
+<p><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/references/terminology.md">Exemplos de comandos e configuração</a> · <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/vocabulary/README.md">Cobertura, proveniência e avisos</a> · <a href="https://ucum.org/ucum">Especificação UCUM</a></p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Tópicos do manual">
+    <ul><li><a href="/pt-br/docs/tutorials/">Tutoriais</a></li><li><a href="/pt-br/docs/how-to/">Guias práticos</a></li><li><a href="/pt-br/docs/reference/">Referência</a><ul><li><a href="/pt-br/docs/reference/files-and-schemas/">Arquivos e esquemas</a></li><li><a href="/pt-br/docs/reference/portable-tools/">Ferramentas para arquivos locais</a></li><li><a href="/pt-br/docs/reference/fhir-model/">Recursos FHIR no Helseark</a></li><li><a href="/pt-br/docs/reference/terminology/" aria-current="page">Terminologia offline</a></li><li><a href="/pt-br/docs/reference/experimental-cli/">CLI experimental</a></li></ul></li><li><a href="/pt-br/docs/explanation/">Explicações</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Ajuda</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Política de segurança</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">Licença MIT</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>

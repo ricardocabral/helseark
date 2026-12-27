@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Review and accept a draft · Helseark</title>
+  <meta name="description" content="Verify each recorded fact, then approve the exact files you want to keep.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/docs/how-to/review-draft/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/review-draft/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/review-draft/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Review and accept a draft · Helseark">
+  <meta property="og:description" content="Verify each recorded fact, then approve the exact files you want to keep.">
+  <meta property="og:url" content="https://helseark.com/docs/how-to/review-draft/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Skip to content</a>
+  <header>
+    <a class="brand" href="/en.html"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Site navigation">
+      <a href="/docs/">Handbook</a>
+      <a href="/pt-br/docs/how-to/review-draft/" lang="pt-BR" hreflang="pt-BR">Português</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Breadcrumb">
+  <ul><li><a href="/docs/">Handbook</a></li><li><a href="/docs/how-to/">How-to guides</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Review and accept a draft</h1>
+<p class="handbook-lead">Verify each recorded fact, then approve the exact files you want to keep.</p>
+
+<ol>
+  <li>Compare the actual draft files with the original. Check identity, exact values and decimal scale, comparators, units, dates, source status, and uncertainty. Verify the quoted text and where it appears. Mark gaps in the review note.</li>
+  <li>Check any proposed coding against the source context, alternatives, pinned releases, and helper output. Resolve pending issues before approving. If a file changes, review it again.</li>
+  <li>Explicitly approve the final file set. Copy those files unchanged into a fresh <code>records/NAME/</code>. Record the reviewer, review date, person ID, exact files and version, decision, and remaining concerns separately. The scripted workflow records this in <a href="/docs/reference/files-and-schemas/"><code>acceptance.json</code></a>.</li>
+</ol>
+
+<figure class="handbook-diagram">
+  <svg viewBox="0 0 320 186" width="320" height="186" role="img"
+       aria-labelledby="diagram-review-flow-title diagram-review-flow-description">
+    <title id="diagram-review-flow-title">From source to accepted record</title>
+    <desc id="diagram-review-flow-description">Keep the original. Prepare a separate draft with citations. An explicit human decision on the final files allows a copy into accepted records.</desc>
+    <rect x="2" y="4" width="316" height="34" rx="6"/><text x="160" y="26">Retained source</text><path d="M160 39v11m-4-4 4 4 4-4" class="diagram-arrow"/><rect x="2" y="52" width="316" height="34" rx="6"/><text x="160" y="74">Draft with citations</text><path d="M160 87v11m-4-4 4 4 4-4" class="diagram-arrow"/><rect x="2" y="100" width="316" height="34" rx="6"/><text x="160" y="122">Explicit human approval</text><path d="M160 135v11m-4-4 4 4 4-4" class="diagram-arrow"/><rect x="2" y="148" width="316" height="34" rx="6"/><text x="160" y="170">Accepted copy + decision</text>
+  </svg>
+  <figcaption aria-hidden="true">Keep the original. Prepare a separate draft with citations. An explicit human decision on the final files allows a copy into accepted records.</figcaption>
+</figure>
+<p><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/references/how-to.md#review-a-draft">Manual review instructions</a> · <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/references/portable-files.md#review-corrections-and-overlap">Scripted acceptance format</a></p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Handbook topics">
+    <ul><li><a href="/docs/tutorials/">Tutorials</a></li><li><a href="/docs/how-to/">How-to guides</a><ul><li><a href="/docs/how-to/install/">Install Helseark for your agent</a></li><li><a href="/docs/how-to/import-report/">Draft a record from a report</a></li><li><a href="/docs/how-to/review-draft/" aria-current="page">Review and accept a draft</a></li><li><a href="/docs/how-to/query-records/">Look up a reviewed result</a></li><li><a href="/docs/how-to/correct-record/">Correct an accepted record</a></li><li><a href="/docs/how-to/review-coding/">Review a terminology proposal</a></li></ul></li><li><a href="/docs/reference/">Reference</a></li><li><a href="/docs/explanation/">Explanation</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Get help</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Security policy</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>

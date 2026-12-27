@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Corrija um registro aceito · Helseark</title>
+  <meta name="description" content="Substitua uma importação aceita por uma versão revisada e preserve o histórico.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/pt-br/docs/how-to/correct-record/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/correct-record/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/correct-record/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Corrija um registro aceito · Helseark">
+  <meta property="og:description" content="Substitua uma importação aceita por uma versão revisada e preserve o histórico.">
+  <meta property="og:url" content="https://helseark.com/pt-br/docs/how-to/correct-record/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Pular para o conteúdo</a>
+  <header>
+    <a class="brand" href="/"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Navegação do site">
+      <a href="/pt-br/docs/">Manual</a>
+      <a href="/docs/how-to/correct-record/" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Caminho da página">
+  <ul><li><a href="/pt-br/docs/">Manual</a></li><li><a href="/pt-br/docs/how-to/">Guias práticos</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Corrija um registro aceito</h1>
+<p class="handbook-lead">Substitua uma importação aceita por uma versão revisada e preserve o histórico.</p>
+
+<ol>
+  <li>Selecione a pessoa e a versão aceita que precisa de correção. Indique o campo, o motivo e o documento de apoio ou a declaração atribuída ao usuário.</li>
+  <li>Prepare um novo rascunho com a importação completa. Mostre os valores anteriores e os novos, as referências afetadas, as novas citações e as pendências.</li>
+  <li><a href="/pt-br/docs/how-to/review-draft/">Revise e aprove</a> os arquivos exatos da substituição. Salve a versão aprovada em uma nova pasta. Na decisão para os scripts, preencha <code>supersedes</code> com o nome da pasta anterior e inclua <code>reason</code>. Preserve a versão anterior, as fontes e sua decisão.</li>
+</ol>
+<p>Use <code>history.py</code> com permissão para ler todas as versões e fontes vinculadas. Após o aceite, as consultas atuais com script selecionam a nova versão. Uma medição feita em outra data tem sua própria Observation.</p>
+
+<figure class="handbook-diagram">
+  <svg viewBox="0 0 320 138" width="320" height="138" role="img"
+       aria-labelledby="diagram-correction-title diagram-correction-description">
+    <title id="diagram-correction-title">Como uma correção revisada entra no histórico</title>
+    <desc id="diagram-correction-description">A primeira versão aceita e a decisão correspondente ficam preservadas. Após a aprovação do rascunho de substituição, a nova versão passa a valer nas consultas atuais.</desc>
+    <rect x="2" y="4" width="316" height="34" rx="6"/><text x="160" y="26">Primeira versão aceita</text><path d="M160 39v11m-4-4 4 4 4-4" class="diagram-arrow"/><rect x="2" y="52" width="316" height="34" rx="6"/><text x="160" y="74">Rascunho de substituição + revisão</text><path d="M160 87v11m-4-4 4 4 4-4" class="diagram-arrow"/><rect x="2" y="100" width="316" height="34" rx="6"/><text x="160" y="122">Nova versão aceita</text>
+  </svg>
+  <figcaption aria-hidden="true">A primeira versão aceita e a decisão correspondente ficam preservadas. Após a aprovação do rascunho de substituição, a nova versão passa a valer nas consultas atuais.</figcaption>
+</figure>
+<p><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/prompts/correct.md">Instruções de correção para o agente</a> · <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/references/portable-files.md#review-corrections-and-overlap">Verificações de histórico e versões</a></p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Tópicos do manual">
+    <ul><li><a href="/pt-br/docs/tutorials/">Tutoriais</a></li><li><a href="/pt-br/docs/how-to/">Guias práticos</a><ul><li><a href="/pt-br/docs/how-to/install/">Instale o Helseark no seu agente</a></li><li><a href="/pt-br/docs/how-to/import-report/">Crie um rascunho a partir de um laudo</a></li><li><a href="/pt-br/docs/how-to/review-draft/">Revise e aceite um rascunho</a></li><li><a href="/pt-br/docs/how-to/query-records/">Consulte um resultado revisado</a></li><li><a href="/pt-br/docs/how-to/correct-record/" aria-current="page">Corrija um registro aceito</a></li><li><a href="/pt-br/docs/how-to/review-coding/">Revise uma proposta de código</a></li></ul></li><li><a href="/pt-br/docs/reference/">Referência</a></li><li><a href="/pt-br/docs/explanation/">Explicações</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Ajuda</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Política de segurança</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">Licença MIT</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>

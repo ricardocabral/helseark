@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://helseark.com/</loc>
@@ -7,9 +7,209 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://helseark.com/" />
   </url>
   <url>
+    <loc>https://helseark.com/docs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/explanation/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/explanation/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/explanation/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/explanation/evidence-and-review/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/explanation/evidence-and-review/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/explanation/evidence-and-review/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/explanation/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/explanation/privacy/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/explanation/privacy/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/how-to/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/how-to/correct-record/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/correct-record/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/correct-record/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/how-to/import-report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/import-report/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/import-report/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/how-to/install/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/install/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/install/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/how-to/query-records/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/query-records/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/query-records/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/how-to/review-coding/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/review-coding/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/review-coding/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/how-to/review-draft/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/review-draft/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/review-draft/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/reference/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/reference/experimental-cli/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/experimental-cli/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/experimental-cli/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/reference/fhir-model/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/fhir-model/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/fhir-model/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/reference/files-and-schemas/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/files-and-schemas/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/files-and-schemas/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/reference/portable-tools/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/portable-tools/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/portable-tools/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/reference/terminology/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/terminology/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/terminology/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/tutorials/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/tutorials/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/tutorials/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/tutorials/first-record/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/tutorials/first-record/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/tutorials/first-record/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/docs/tutorials/validate-example/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/tutorials/validate-example/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/tutorials/validate-example/" />
+  </url>
+  <url>
     <loc>https://helseark.com/en.html</loc>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/en.html" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://helseark.com/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/explanation/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/explanation/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/explanation/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/explanation/evidence-and-review/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/explanation/evidence-and-review/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/explanation/evidence-and-review/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/explanation/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/explanation/privacy/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/explanation/privacy/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/how-to/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/how-to/correct-record/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/correct-record/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/correct-record/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/how-to/import-report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/import-report/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/import-report/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/how-to/install/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/install/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/install/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/how-to/query-records/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/query-records/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/query-records/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/how-to/review-coding/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/review-coding/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/review-coding/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/how-to/review-draft/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/review-draft/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/review-draft/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/reference/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/reference/experimental-cli/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/experimental-cli/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/experimental-cli/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/reference/fhir-model/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/fhir-model/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/fhir-model/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/reference/files-and-schemas/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/files-and-schemas/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/files-and-schemas/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/reference/portable-tools/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/portable-tools/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/portable-tools/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/reference/terminology/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/terminology/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/terminology/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/tutorials/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/tutorials/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/tutorials/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/tutorials/first-record/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/tutorials/first-record/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/tutorials/first-record/" />
+  </url>
+  <url>
+    <loc>https://helseark.com/pt-br/docs/tutorials/validate-example/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://helseark.com/docs/tutorials/validate-example/" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/tutorials/validate-example/" />
   </url>
 </urlset>

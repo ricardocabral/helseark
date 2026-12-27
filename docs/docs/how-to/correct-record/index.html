@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Correct an accepted record · Helseark</title>
+  <meta name="description" content="Replace an accepted import with a separately reviewed version and preserve its history.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/docs/how-to/correct-record/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/correct-record/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/correct-record/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Correct an accepted record · Helseark">
+  <meta property="og:description" content="Replace an accepted import with a separately reviewed version and preserve its history.">
+  <meta property="og:url" content="https://helseark.com/docs/how-to/correct-record/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Skip to content</a>
+  <header>
+    <a class="brand" href="/en.html"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Site navigation">
+      <a href="/docs/">Handbook</a>
+      <a href="/pt-br/docs/how-to/correct-record/" lang="pt-BR" hreflang="pt-BR">Português</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Breadcrumb">
+  <ul><li><a href="/docs/">Handbook</a></li><li><a href="/docs/how-to/">How-to guides</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Correct an accepted record</h1>
+<p class="handbook-lead">Replace an accepted import with a separately reviewed version and preserve its history.</p>
+
+<ol>
+  <li>Select the person and exact accepted version. Identify the field to change, the reason, and the supporting source or attributed user statement.</li>
+  <li>Prepare a fresh replacement draft for the complete import. Show the before and after values, affected references, new citations, and unresolved issues.</li>
+  <li><a href="/docs/how-to/review-draft/">Review and approve</a> the exact replacement files. Save the approved version in a new record folder. In a scripted decision, set <code>supersedes</code> to the predecessor’s folder name and include <code>reason</code>. Keep the predecessor, its sources, and its decision available.</li>
+</ol>
+<p>Use <code>history.py</code> with permission for all versions and linked sources. Once the replacement is accepted, current scripted queries select it. A separately reported measurement from a different date has its own Observation.</p>
+
+<figure class="handbook-diagram">
+  <svg viewBox="0 0 320 138" width="320" height="138" role="img"
+       aria-labelledby="diagram-correction-title diagram-correction-description">
+    <title id="diagram-correction-title">How a reviewed correction is recorded</title>
+    <desc id="diagram-correction-description">The first accepted version and its decision remain in place. Once the replacement draft is approved, the new accepted version supersedes the first.</desc>
+    <rect x="2" y="4" width="316" height="34" rx="6"/><text x="160" y="26">First accepted version</text><path d="M160 39v11m-4-4 4 4 4-4" class="diagram-arrow"/><rect x="2" y="52" width="316" height="34" rx="6"/><text x="160" y="74">Replacement draft + review</text><path d="M160 87v11m-4-4 4 4 4-4" class="diagram-arrow"/><rect x="2" y="100" width="316" height="34" rx="6"/><text x="160" y="122">New accepted version</text>
+  </svg>
+  <figcaption aria-hidden="true">The first accepted version and its decision remain in place. Once the replacement draft is approved, the new accepted version supersedes the first.</figcaption>
+</figure>
+<p><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/prompts/correct.md">Correction instructions for the agent</a> · <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/references/portable-files.md#review-corrections-and-overlap">History and predecessor checks</a></p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Handbook topics">
+    <ul><li><a href="/docs/tutorials/">Tutorials</a></li><li><a href="/docs/how-to/">How-to guides</a><ul><li><a href="/docs/how-to/install/">Install Helseark for your agent</a></li><li><a href="/docs/how-to/import-report/">Draft a record from a report</a></li><li><a href="/docs/how-to/review-draft/">Review and accept a draft</a></li><li><a href="/docs/how-to/query-records/">Look up a reviewed result</a></li><li><a href="/docs/how-to/correct-record/" aria-current="page">Correct an accepted record</a></li><li><a href="/docs/how-to/review-coding/">Review a terminology proposal</a></li></ul></li><li><a href="/docs/reference/">Reference</a></li><li><a href="/docs/explanation/">Explanation</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Get help</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Security policy</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>

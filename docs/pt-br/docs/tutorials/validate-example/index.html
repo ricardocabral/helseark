@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Valide o exemplo no computador · Helseark</title>
+  <meta name="description" content="Confira o rascunho do CSV fictício com as ferramentas opcionais e veja o que ainda precisa de revisão.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/pt-br/docs/tutorials/validate-example/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/tutorials/validate-example/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/tutorials/validate-example/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Valide o exemplo no computador · Helseark">
+  <meta property="og:description" content="Confira o rascunho do CSV fictício com as ferramentas opcionais e veja o que ainda precisa de revisão.">
+  <meta property="og:url" content="https://helseark.com/pt-br/docs/tutorials/validate-example/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Pular para o conteúdo</a>
+  <header>
+    <a class="brand" href="/"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Navegação do site">
+      <a href="/pt-br/docs/">Manual</a>
+      <a href="/docs/tutorials/validate-example/" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Caminho da página">
+  <ul><li><a href="/pt-br/docs/">Manual</a></li><li><a href="/pt-br/docs/tutorials/">Tutoriais</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Valide o exemplo no computador</h1>
+<p class="handbook-lead">Confira o rascunho do CSV fictício com as ferramentas opcionais e veja o que ainda precisa de revisão.</p>
+
+<h2>1. Prepare o ambiente</h2>
+<p>Use Python 3.12 e uma cópia completa da <a href="https://github.com/ricardocabral/helseark/tree/main/skills/helseark">pasta da skill</a>. No macOS ou Linux, abra o terminal na pasta que contém <code>SKILL.md</code>. A instalação do pacote pode acessar a internet.</p>
+<pre><code>python3.12 -m venv "$HOME/.venvs/helseark"
+. "$HOME/.venvs/helseark/bin/activate"
+python3 -m pip install 'jsonschema==4.25.1'</code></pre>
+<h2>2. Confira o rascunho offline</h2>
+<p>O identificador pertence a Alex Example, a pessoa fictícia do <a href="/pt-br/docs/tutorials/first-record/">primeiro tutorial</a>. Use apenas os arquivos do exemplo.</p>
+<pre><code>python3 scripts/validate.py examples/drafts/first-import --person 11111111-1111-4111-8111-111111111111</code></pre>
+<h2>3. Leia o resultado</h2>
+<p>Procure <code>"valid":true</code>, <code>"resources":3</code> e <code>"humanReviewRequired":true</code>. Os dois avisos deste exemplo indicam que falta o manifesto de importação e que a transformação do valor precisa de conferência.</p>
+<p>Compare <code>&lt;0,050 mg/L</code> com a quantidade no <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/drafts/first-import/bundle.fhir.json">Bundle</a>. Ao terminar, o exemplo continua em <code>drafts/</code>, sem aprovação.</p>
+<p><a href="/pt-br/docs/reference/files-and-schemas/">Arquivos e esquemas</a> · <a href="/pt-br/docs/explanation/evidence-and-review/">Por que revisar a fonte</a></p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Tópicos do manual">
+    <ul><li><a href="/pt-br/docs/tutorials/">Tutoriais</a><ul><li><a href="/pt-br/docs/tutorials/first-record/">Revise seu primeiro rascunho</a></li><li><a href="/pt-br/docs/tutorials/validate-example/" aria-current="page">Valide o exemplo no computador</a></li></ul></li><li><a href="/pt-br/docs/how-to/">Guias práticos</a></li><li><a href="/pt-br/docs/reference/">Referência</a></li><li><a href="/pt-br/docs/explanation/">Explicações</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Ajuda</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Política de segurança</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">Licença MIT</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>

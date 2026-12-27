@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Review your first draft · Helseark</title>
+  <meta name="description" content="Practice with Alex Example’s fictional CSV and trace one result to the source that supplied it.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/docs/tutorials/first-record/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/tutorials/first-record/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/tutorials/first-record/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Review your first draft · Helseark">
+  <meta property="og:description" content="Practice with Alex Example’s fictional CSV and trace one result to the source that supplied it.">
+  <meta property="og:url" content="https://helseark.com/docs/tutorials/first-record/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Skip to content</a>
+  <header>
+    <a class="brand" href="/en.html"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Site navigation">
+      <a href="/docs/">Handbook</a>
+      <a href="/pt-br/docs/tutorials/first-record/" lang="pt-BR" hreflang="pt-BR">Português</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Breadcrumb">
+  <ul><li><a href="/docs/">Handbook</a></li><li><a href="/docs/tutorials/">Tutorials</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Review your first draft</h1>
+<p class="handbook-lead">Practice with Alex Example’s fictional CSV and trace one result to the source that supplied it.</p>
+
+<p><a href="/docs/how-to/install/">Install the skill</a> and create a practice folder outside the installation.</p>
+<h2>1. Check the person</h2>
+<p>Save <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/profile.fhir.json">Alex’s profile</a> and the <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/sources/source.csv">fictional CSV</a> in that folder. Give the agent their paths.</p>
+<pre><code>Use Helseark with only this profile and CSV.
+Show me the profile and who the report belongs to first.
+Keep the original and prepare a draft with citations.</code></pre>
+<p>Compare the name and person ID. Confirm the profile, then separately confirm that the report belongs to Alex.</p>
+<h2>2. Follow the citation</h2>
+<p>Open <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/drafts/first-import/evidence.md">evidence.md</a>. Line 2 of the CSV shows <code>&lt;0,050 mg/L</code>. Compare each part with the quantity in the <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/drafts/first-import/bundle.fhir.json">FHIR Bundle</a>.</p>
+
+<figure class="handbook-diagram">
+  <svg viewBox="0 0 320 120" width="320" height="120" role="img"
+       aria-labelledby="diagram-quantity-title diagram-quantity-description">
+    <title id="diagram-quantity-title">How the printed result maps to FHIR</title>
+    <desc id="diagram-quantity-description">The source’s less-than sign becomes comparator, 0,050 becomes the JSON number 0.050, and mg/L stays in the unit field.</desc>
+    <rect x="2" y="4" width="80" height="32" rx="6"/>
+    <text class="diagram-code" x="42" y="25">&lt;</text>
+    <path class="diagram-arrow" d="M91 20h24m-5-5 5 5-5 5"/>
+    <rect x="124" y="4" width="194" height="32" rx="6"/>
+    <text class="diagram-code" x="221" y="25">comparator: &quot;&lt;&quot;</text>
+    <rect x="2" y="44" width="80" height="32" rx="6"/>
+    <text class="diagram-code" x="42" y="65">0,050</text>
+    <path class="diagram-arrow" d="M91 60h24m-5-5 5 5-5 5"/>
+    <rect x="124" y="44" width="194" height="32" rx="6"/>
+    <text class="diagram-code" x="221" y="65">value: 0.050</text>
+    <rect x="2" y="84" width="80" height="32" rx="6"/>
+    <text class="diagram-code" x="42" y="105">mg/L</text>
+    <path class="diagram-arrow" d="M91 100h24m-5-5 5 5-5 5"/>
+    <rect x="124" y="84" width="194" height="32" rx="6"/>
+    <text class="diagram-code" x="221" y="105">unit: &quot;mg/L&quot;</text>
+  </svg>
+  <figcaption aria-hidden="true">The source’s less-than sign becomes comparator, 0,050 becomes the JSON number 0.050, and mg/L stays in the unit field.</figcaption>
+</figure>
+<p>The date stays <code>2026-02</code>. The report gives only the year and month.</p>
+<h2>3. Locate the draft</h2>
+<p>Find the original in <code>sources/</code> and the draft in <code>drafts/</code>. Approval is pending. You can <a href="/docs/tutorials/validate-example/">validate the sample locally</a> before <a href="/docs/how-to/review-draft/">human review</a>.</p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Handbook topics">
+    <ul><li><a href="/docs/tutorials/">Tutorials</a><ul><li><a href="/docs/tutorials/first-record/" aria-current="page">Review your first draft</a></li><li><a href="/docs/tutorials/validate-example/">Validate the example locally</a></li></ul></li><li><a href="/docs/how-to/">How-to guides</a></li><li><a href="/docs/reference/">Reference</a></li><li><a href="/docs/explanation/">Explanation</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Get help</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Security policy</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>

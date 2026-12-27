@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Review a terminology proposal · Helseark</title>
+  <meta name="description" content="Use offline search to find candidate codes and review them against the lab’s wording and context.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/docs/how-to/review-coding/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/how-to/review-coding/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/how-to/review-coding/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Review a terminology proposal · Helseark">
+  <meta property="og:description" content="Use offline search to find candidate codes and review them against the lab’s wording and context.">
+  <meta property="og:url" content="https://helseark.com/docs/how-to/review-coding/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Skip to content</a>
+  <header>
+    <a class="brand" href="/en.html"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Site navigation">
+      <a href="/docs/">Handbook</a>
+      <a href="/pt-br/docs/how-to/review-coding/" lang="pt-BR" hreflang="pt-BR">Português</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Breadcrumb">
+  <ul><li><a href="/docs/">Handbook</a></li><li><a href="/docs/how-to/">How-to guides</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Review a terminology proposal</h1>
+<p class="handbook-lead">Use offline search to find candidate codes and review them against the lab’s wording and context.</p>
+
+<ol>
+  <li>Search the original label and useful translations or abbreviations. Record which terms you searched and any uncertainty.</li>
+  <li>For a LOINC candidate, cite evidence for component, property, time, system, scale, and method. For UCUM, cite the original unit. Leave the term uncoded when relevant context is missing, conflicting, or ambiguous.</li>
+  <li>Run the optional <code>terminology.py check</code> against the Observation or component. Keep the proposal, alternatives, catalog pins, and actual check output with the draft. Review any proposed additions with the exact final files. Retain the original label, unit, number, scale, and comparator.</li>
+</ol>
+<p>The <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/terminology/README.md">fictional bilingual LDL example</a> keeps both source labels and proposes one code for two rows with supporting context. Its third row, labeled only “LDL,” remains unresolved because specimen and method are missing.</p>
+<p><a href="/docs/reference/terminology/">Terminology packages and proposal fields</a> · <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/references/terminology.md#review-and-reuse">Conditions for reuse</a></p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Handbook topics">
+    <ul><li><a href="/docs/tutorials/">Tutorials</a></li><li><a href="/docs/how-to/">How-to guides</a><ul><li><a href="/docs/how-to/install/">Install Helseark for your agent</a></li><li><a href="/docs/how-to/import-report/">Draft a record from a report</a></li><li><a href="/docs/how-to/review-draft/">Review and accept a draft</a></li><li><a href="/docs/how-to/query-records/">Look up a reviewed result</a></li><li><a href="/docs/how-to/correct-record/">Correct an accepted record</a></li><li><a href="/docs/how-to/review-coding/" aria-current="page">Review a terminology proposal</a></li></ul></li><li><a href="/docs/reference/">Reference</a></li><li><a href="/docs/explanation/">Explanation</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Get help</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Security policy</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>

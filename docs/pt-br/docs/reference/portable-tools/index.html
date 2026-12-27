@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ferramentas para arquivos locais · Helseark</title>
+  <meta name="description" content="Consulte os scripts incluídos na skill e o que cada um verifica.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/pt-br/docs/reference/portable-tools/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/portable-tools/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/portable-tools/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Ferramentas para arquivos locais · Helseark">
+  <meta property="og:description" content="Consulte os scripts incluídos na skill e o que cada um verifica.">
+  <meta property="og:url" content="https://helseark.com/pt-br/docs/reference/portable-tools/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Pular para o conteúdo</a>
+  <header>
+    <a class="brand" href="/"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Navegação do site">
+      <a href="/pt-br/docs/">Manual</a>
+      <a href="/docs/reference/portable-tools/" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Caminho da página">
+  <ul><li><a href="/pt-br/docs/">Manual</a></li><li><a href="/pt-br/docs/reference/">Referência</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Ferramentas para arquivos locais</h1>
+<p class="handbook-lead">Consulte os scripts incluídos na skill e o que cada um verifica.</p>
+
+<p>As ferramentas para arquivos usam Python 3.12 e <code>jsonschema</code>. A inspeção e a importação de PDFs também usam <code>pdfinfo</code>, <code>pdftotext</code> e <code>pdfimages</code>, do Poppler. Execute os scripts na pasta que contém <code>SKILL.md</code>. O fluxo também permite fazer o trabalho e a revisão manualmente.</p>
+<dl class="handbook-lookup">
+  <dt><code>inspect_pdf.py</code></dt><dd>Informa páginas físicas, rotação, tamanho do texto e qualidade da extração. Inspecione o original visualmente. O reconhecimento de texto em imagens é um fluxo separado.</dd>
+  <dt><code>import.py</code></dt><dd>Copia uma fonte sem alterações e prepara a estrutura do rascunho. Guardar o texto extraído das páginas é opcional.</dd>
+  <dt><code>validate.py</code></dt><dd>Verifica a estrutura FHIR suportada, identidade, vínculos, valores, datas, anexos e evidências. O código de saída 0 indica que as verificações passaram. O código 2 indica erro.</dd>
+  <dt><code>coverage.py</code></dt><dd>Mostra lacunas no processamento de páginas, nos códigos e nas evidências. Sem manifesto, a cobertura de páginas é desconhecida.</dd>
+  <dt><code>duplicates.py</code></dt><dd>Aponta arquivos idênticos, possíveis repetições e conflitos. A revisão humana distingue repetições, reimpressões e correções.</dd>
+  <dt><code>history.py</code></dt><dd>Com <code>--inventory</code>, lista os nomes dos arquivos do rascunho e seus hashes SHA-256. No histórico aceito, confere as decisões registradas, a integridade dos arquivos e os vínculos entre versões.</dd>
+  <dt><code>query.py</code></dt><dd>Lê arquivos aceitos e retorna as Observations atuais correspondentes e as evidências em JSON.</dd>
+</dl>
+<p>Ferramentas que examinam <code>records/</code> precisam de acesso a todas as versões e às fontes vinculadas. Quando o acesso for mais restrito, inspecione manualmente apenas os arquivos selecionados.</p>
+<p><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/references/portable-files.md#optional-setup">Instalação e comandos</a> · <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/references/portable-query.md">Opções de consulta</a></p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Tópicos do manual">
+    <ul><li><a href="/pt-br/docs/tutorials/">Tutoriais</a></li><li><a href="/pt-br/docs/how-to/">Guias práticos</a></li><li><a href="/pt-br/docs/reference/">Referência</a><ul><li><a href="/pt-br/docs/reference/files-and-schemas/">Arquivos e esquemas</a></li><li><a href="/pt-br/docs/reference/portable-tools/" aria-current="page">Ferramentas para arquivos locais</a></li><li><a href="/pt-br/docs/reference/fhir-model/">Recursos FHIR no Helseark</a></li><li><a href="/pt-br/docs/reference/terminology/">Terminologia offline</a></li><li><a href="/pt-br/docs/reference/experimental-cli/">CLI experimental</a></li></ul></li><li><a href="/pt-br/docs/explanation/">Explicações</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Ajuda</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Política de segurança</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">Licença MIT</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>

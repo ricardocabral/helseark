@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Files and schemas · Helseark</title>
+  <meta name="description" content="Find the records, evidence, and human decisions stored in a person’s local folder.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://helseark.com/docs/reference/files-and-schemas/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/docs/reference/files-and-schemas/">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/docs/reference/files-and-schemas/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Helseark">
+  <meta property="og:title" content="Files and schemas · Helseark">
+  <meta property="og:description" content="Find the records, evidence, and human decisions stored in a person’s local folder.">
+  <meta property="og:url" content="https://helseark.com/docs/reference/files-and-schemas/">
+  <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/docs/assets/handbook.css">
+</head>
+<body class="handbook">
+  <a class="handbook-skip" href="#content">Skip to content</a>
+  <header>
+    <a class="brand" href="/en.html"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav class="handbook-header-nav" aria-label="Site navigation">
+      <a href="/docs/">Handbook</a>
+      <a href="/pt-br/docs/reference/files-and-schemas/" lang="pt-BR" hreflang="pt-BR">Português</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1">
+<nav class="handbook-breadcrumb" aria-label="Breadcrumb">
+  <ul><li><a href="/docs/">Handbook</a></li><li><a href="/docs/reference/">Reference</a></li></ul>
+</nav>
+<div class="handbook-layout">
+  <article class="handbook-article">
+<h1>Files and schemas</h1>
+<p class="handbook-lead">Find the records, evidence, and human decisions stored in a person’s local folder.</p>
+
+<h2>Person folder</h2>
+<dl class="handbook-lookup">
+  <dt><code>profile.fhir.json</code></dt><dd>Confirmed FHIR Patient and stable person ID.</dd>
+  <dt><code>sources/</code></dt><dd>Retained original documents.</dd>
+  <dt><code>drafts/NAME/</code></dt><dd>New <code>bundle.fhir.json</code>, <code>evidence.md</code>, and <code>review.md</code>, with optional machine-readable evidence or import metadata.</dd>
+  <dt><code>records/NAME/</code></dt><dd>Exact human-approved files and a separate decision. In the scripted format, <code>acceptance.json</code> holds the file inventory and any predecessor.</dd>
+</dl>
+<p>The same relative attachment path, such as <code>../../sources/source.csv</code>, resolves from either the draft or accepted copy. Bundle-local references use the resource’s exact <code>urn:uuid:</code> fullUrl.</p>
+<h2>Schema files</h2>
+<ul>
+  <li><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/definitions/fhir-r4-json-schema/fhir.schema.json">FHIR R4 4.0.1</a> defines Bundle and resource structure.</li>
+  <li><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/schemas/0.1.0/evidence.schema.json">Evidence</a> binds exact source quotes to FHIR fields and records generated values separately.</li>
+  <li><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/schemas/portable/import.schema.json">Import</a> records source hashes and physical PDF page coverage.</li>
+  <li><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/schemas/portable/mapping-proposal.schema.json">Mapping proposal</a> holds candidate coding and cited context.</li>
+  <li><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/schemas/portable/acceptance.schema.json">Acceptance</a> records human decisions, reviewed-file inventory, and optional predecessor.</li>
+  <li><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/schemas/portable/query-result.schema.json">Query result</a> describes current matches, scope, and citation links.</li>
+</ul>
+<p><a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/references/schemas.md">Local schema reference</a> · <a href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/definitions/README.md">Definition provenance and notices</a></p>
+
+</article>
+  <nav class="handbook-sidebar" aria-label="Handbook topics">
+    <ul><li><a href="/docs/tutorials/">Tutorials</a></li><li><a href="/docs/how-to/">How-to guides</a></li><li><a href="/docs/reference/">Reference</a><ul><li><a href="/docs/reference/files-and-schemas/" aria-current="page">Files and schemas</a></li><li><a href="/docs/reference/portable-tools/">Portable file tools</a></li><li><a href="/docs/reference/fhir-model/">FHIR resources in Helseark</a></li><li><a href="/docs/reference/terminology/">Offline terminology</a></li><li><a href="/docs/reference/experimental-cli/">Experimental CLI</a></li></ul></li><li><a href="/docs/explanation/">Explanation</a></li></ul>
+  </nav>
+</div>
+</main>
+  <footer>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SUPPORT.md">Get help</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/SECURITY.md">Security policy</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/ricardocabral/helseark">GitHub</a>
+  </footer>
+</body>
+</html>
