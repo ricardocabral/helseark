@@ -5,6 +5,7 @@ import argparse
 import csv
 import io
 import re
+from dataclasses import dataclass
 from datetime import date, datetime
 from functools import cache
 from pathlib import Path
@@ -245,13 +246,16 @@ def check_locator(item: dict, path: Path, record: Record, warnings: set, cache: 
         warnings.add('TEXT_QUOTE_UNCHECKED')
 
 
-def check_evidence(record: Record, files: dict, warnings: set) -> None:
+def check_evidence(record: Record, files: dict, warnings: set, gaps: list[str] | None) -> None:
     pages = retained_pages(record)
     if record.evidence is None:
         warnings.add('MANUAL_CITATIONS_ONLY')
-        return
-    entries = record.evidence['entries']
-    require(any(e['kind'] == 'source' for e in entries), 'EMPTY_EVIDENCE')
+        if gaps is None:
+            return
+        entries = []
+    else:
+        entries = record.evidence['entries']
+        require(any(e['kind'] == 'source' for e in entries), 'EMPTY_EVIDENCE')
     resources = {r['resourceType'] + '/' + r['id']: r for r in record.resources.values()}
     covered, cache = set(), {}
     for item in entries:
@@ -298,12 +302,22 @@ def check_evidence(record: Record, files: dict, warnings: set) -> None:
                     require(value == token.unit, 'SOURCE_TOKEN_MISMATCH')
     for ref, resource in resources.items():
         for pointer, value in walk(resource):
-            if not isinstance(value, (dict, list)) and pointer != '/resourceType' and (ref, pointer) not in covered:
+            if isinstance(value, (dict, list)) or pointer == '/resourceType' or (ref, pointer) in covered:
+                continue
+            if record.evidence is not None:
                 warnings.add('MANUAL_FIELD_REVIEW')
+            if gaps is not None and pointer != '/id':
+                gaps.append(ref + '#' + pointer)
 
 
-def validate(record: Record) -> list[str]:
-    """Raise Invalid for failed checks. Return explicit limits on machine coverage."""
+@dataclass
+class RecordAnalysis:
+    warnings: list[str]
+    gaps: list[str]
+
+
+def analyze(record: Record, *, include_gaps: bool = False) -> RecordAnalysis:
+    """Validate a record and return warnings and any requested evidence gaps."""
     warnings = set()
     require(validator('Bundle').is_valid(record.bundle), 'BUNDLE_SCHEMA')
     for resource in record.resources.values():
@@ -314,8 +328,14 @@ def validate(record: Record) -> list[str]:
         if note.startswith((b'# Citations pending', b'# Unreviewed draft')):
             warnings.add('DRAFT_SCAFFOLD')
     files = sources(record, warnings)
-    check_evidence(record, files, warnings)
-    return sorted(warnings)
+    gaps: list[str] = []
+    check_evidence(record, files, warnings, gaps if include_gaps else None)
+    return RecordAnalysis(sorted(warnings), gaps)
+
+
+def validate(record: Record) -> list[str]:
+    """Raise Invalid for failed checks. Return sorted validation warnings."""
+    return analyze(record).warnings
 
 
 def main() -> int:

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from portable import (Invalid, Record, load_record, profile, read_bytes, read_json,
                       render, require, safe, schema, sha256)
-from validate import validate
+from validate import RecordAnalysis, analyze, validate
 
 
 def inventory(directory: Path) -> dict[str, str]:
@@ -16,11 +16,13 @@ def inventory(directory: Path) -> dict[str, str]:
             if p.name != 'acceptance.json'}
 
 
-def history(records: Path, person: str) -> tuple[dict[str, Record], dict[str, str]]:
+def _history(
+    records: Path, person: str, *, include_gaps: bool = False
+) -> tuple[dict[str, Record], dict[str, str], dict[str, RecordAnalysis]]:
     records = safe(records)
     require(records.is_dir() and records.name == 'records', 'RECORDS_REQUIRED')
     profile(records.parent, person)
-    reviewed, successor = {}, {}
+    reviewed, successor, analyses = {}, {}, {}
     for folder in sorted(records.iterdir()):
         if not safe(folder).is_dir():
             require(folder.name in ('README.md', '.DS_Store'), 'UNEXPECTED_RECORD_FILE')
@@ -30,15 +32,19 @@ def history(records: Path, person: str) -> tuple[dict[str, Record], dict[str, st
         require(decision['personId'] == person and decision['record'] == folder.name, 'ACCEPTANCE_MISMATCH')
         require(decision['files'] == inventory(folder), 'REVIEWED_BYTES_CHANGED')
         record = load_record(folder, person)
-        warnings = validate(record)
-        require('DRAFT_SCAFFOLD' not in warnings, 'DRAFT_SCAFFOLD')
-        require('PAGE_PENDING' not in warnings, 'PENDING_COVERAGE')
-        require('UNBOUND_SOURCE' not in warnings, 'UNBOUND_SOURCE')
+        collect_gaps = include_gaps and folder.name not in successor
+        analysis = analyze(record, include_gaps=collect_gaps)
+        require('DRAFT_SCAFFOLD' not in analysis.warnings, 'DRAFT_SCAFFOLD')
+        require('PAGE_PENDING' not in analysis.warnings, 'PENDING_COVERAGE')
+        require('UNBOUND_SOURCE' not in analysis.warnings, 'UNBOUND_SOURCE')
         reviewed[folder.name] = record
+        if collect_gaps:
+            analyses[folder.name] = analysis
         if 'supersedes' in decision:
             old = decision['supersedes']
             require(old not in successor, 'CORRECTION_CONFLICT')
             successor[old] = folder.name
+            analyses.pop(old, None)
     require(successor.keys() <= reviewed.keys(), 'MISSING_PREDECESSOR')
     # Each version has at most one predecessor and successor. Visit every
     # chain from its first member. Unvisited versions form cycles.
@@ -48,12 +54,26 @@ def history(records: Path, person: str) -> tuple[dict[str, Record], dict[str, st
             seen.add(version)
             version = successor.get(version)
     require(len(seen) == len(reviewed), 'CORRECTION_CYCLE')
+    return reviewed, successor, analyses
+
+
+def history(records: Path, person: str) -> tuple[dict[str, Record], dict[str, str]]:
+    reviewed, successor, _ = _history(records, person)
     return reviewed, successor
 
 
-def current(records: Path, person: str) -> list[Record]:
-    reviewed, successor = history(records, person)
+def _current(reviewed: dict[str, Record], successor: dict[str, str]) -> list[Record]:
     return [record for name, record in reviewed.items() if name not in successor]
+
+
+def current(records: Path, person: str) -> list[Record]:
+    return _current(*history(records, person))
+
+
+def current_with_coverage(records: Path, person: str) -> list[tuple[Record, RecordAnalysis]]:
+    """Verify every accepted version and return current records with evidence gaps."""
+    reviewed, successor, analyses = _history(records, person, include_gaps=True)
+    return [(record, analyses[record.version]) for record in _current(reviewed, successor)]
 
 
 def main() -> int:

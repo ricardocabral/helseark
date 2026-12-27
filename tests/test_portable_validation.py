@@ -37,6 +37,53 @@ class PortableValidationTests(unittest.TestCase):
         bilingual = SKILL / 'examples/terminology/drafts/bilingual-ldl'
         self.assertIn('MANUAL_FIELD_REVIEW', validate(load_record(bilingual, '44444444-4444-4444-8444-444444444444')))
 
+    def assert_coverage(self, warnings, gaps):
+        result = subprocess.run([sys.executable, '-B', str(SCRIPTS / 'coverage.py'), self.draft,
+                                 '--person', PERSON], capture_output=True, cwd=self.root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        output = json.loads(result.stdout)
+        self.assertTrue(output['humanReviewRequired'])
+        report, = output['reports']
+        self.assertEqual(report['warnings'], warnings)
+        self.assertEqual(report['warnings'], self.check())
+        self.assertEqual(report['withoutMachineEvidence'], gaps)
+
+    def test_coverage_distinguishes_ids_and_expands_parent_evidence(self):
+        observation = 'Observation/22222222-2222-4222-8222-222222222222'
+        baseline = ['NO_IMPORT_MANIFEST', 'TRANSFORMATION_REVIEW']
+        self.assert_coverage(baseline, [])
+
+        evidence = read_json(self.evidence)
+        entries = evidence['entries']
+        missing = ['MANUAL_FIELD_REVIEW', *baseline]
+        for pointer, gaps in [('/id', []), ('/status', [observation + '#/status'])]:
+            with self.subTest(pointer=pointer):
+                remaining = [entry for entry in entries if entry['target'] != {
+                    'reference': observation, 'pointers': [pointer]}]
+                self.evidence.write_text(render(dict(evidence, entries=remaining)))
+                self.assert_coverage(missing, gaps)
+
+        quantity = next(entry for entry in entries if entry.get('locator', {}).get('column') == 'result')
+        quantity['target']['pointers'] = ['/valueQuantity']
+        self.evidence.write_text(render(evidence))
+        self.assert_coverage(baseline, [])
+
+    def test_coverage_lists_ordered_gaps_for_handwritten_citations(self):
+        self.evidence.unlink()
+        patient = 'Patient/' + PERSON
+        observation = 'Observation/22222222-2222-4222-8222-222222222222'
+        document = 'DocumentReference/33333333-3333-4333-8333-333333333333'
+        self.assert_coverage(
+            ['MANUAL_CITATIONS_ONLY', 'NO_IMPORT_MANIFEST', 'UNBOUND_SOURCE'],
+            [f'{patient}#/identifier/0/value', f'{patient}#/name/0/text',
+             f'{observation}#/status', f'{observation}#/code/text', f'{observation}#/subject/reference',
+             f'{observation}#/effectiveDateTime', f'{observation}#/valueQuantity/value',
+             f'{observation}#/valueQuantity/comparator', f'{observation}#/valueQuantity/unit',
+             f'{observation}#/note/0/text', f'{document}#/status', f'{document}#/subject/reference',
+             f'{document}#/description', f'{document}#/content/0/attachment/contentType',
+             f'{document}#/content/0/attachment/url', f'{document}#/content/0/attachment/title'],
+        )
+
     def test_cli_from_another_folder_no_writes_or_clinical_errors(self):
         self.file.write_text(self.file.read_text().replace('0.050', '0.05'))
         before = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}

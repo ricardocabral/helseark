@@ -71,7 +71,10 @@ references, values, dates, attachments and evidence. Exit 0 means these
 checks passed. Exit 2 reports an error. Read warnings such as
 `MANUAL_CITATIONS_ONLY` and `PDF_QUOTE_UNCHECKED` as field-review work.
 Coverage lists gaps in page processing, coding and evidence. Without a
-manifest, page coverage is unknown.
+manifest, page coverage is unknown. A resource ID with no machine citation can
+trigger `MANUAL_FIELD_REVIEW`. The `withoutMachineEvidence` list omits resource
+IDs and `resourceType`. With handwritten citations alone, validation returns
+`MANUAL_CITATIONS_ONLY` and coverage lists the fields that lack machine evidence.
 
 - In [machine evidence](../schemas/0.1.0/evidence.schema.json), use
   `target.pointers` to bind related fields to a quote. Cite each numeric CSV
