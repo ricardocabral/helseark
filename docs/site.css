@@ -1,0 +1,167 @@
+@font-face{font-family:Fraunces;src:url(assets/fraunces.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Manrope;src:url(assets/manrope.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Mono;src:url(assets/mono.woff2) format("woff2");font-weight:400;font-display:swap}
+
+:root {
+  --paper: #f6f2e8;
+  --sheet: #fcfaf4;
+  --ink: #132e3e;
+  --text: #425758;
+  --muted: #556864;
+  --green: #215d4d;
+  --rule: 1px solid #132e3e22;
+  --serif: Fraunces, Georgia, serif;
+  --mono: Mono, monospace;
+}
+
+* { box-sizing: border-box }
+body {
+  max-width: 1264px;
+  padding: 0 40px;
+  margin: auto;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/1.55 Manrope, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ol, figure, blockquote, pre { margin: 0 }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; text-wrap: balance }
+h1 { font-size: clamp(44px,5.2vw,68px); line-height: 1.06; letter-spacing: -.03em }
+h1 span { color: var(--green); display: block }
+h2 { font-size: clamp(32px,3.2vw,40px); letter-spacing: -.02em; line-height: 1.16 }
+h3 { font-size: 24px; line-height: 28px; font-weight: 500; letter-spacing: -.01em }
+p { color: var(--text); text-wrap: pretty }
+a, button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 15px/20px Manrope, sans-serif;
+  color: inherit;
+  text-decoration: none;
+}
+button { border: 0; padding: 0; background: none; cursor: pointer }
+a:hover { text-decoration: underline; text-underline-offset: 4px }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 4px }
+svg { display: block; width: 16px; height: 16px; flex: none; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round }
+img { display: block; max-width: 100%; height: auto }
+header, nav, footer, .actions, .bar { display: flex; align-items: center }
+header { min-height: 84px; gap: 32px; position: relative; border-bottom: var(--rule) }
+.brand { margin-right: auto }
+.brand img { width: 172px }
+nav { gap: 32px }
+nav a, .github, .menu { height: 36px }
+.github, .menu, .copy { border-radius: 8px }
+.github { border: var(--rule); padding: 0 16px }
+.menu { display: none; justify-content: center; width: 36px }
+.github:hover, button:hover { background: #132e3e0a; text-decoration: none }
+
+.hero, .split, .sample { display: grid; grid-template-columns: 1fr 1.08fr; gap: 40px; align-items: center }
+.hero { padding: 48px 0 }
+.hero p { max-width: 480px; font-size: 18px; line-height: 28px; margin: 24px 0 32px }
+.hero img { width: 100% }
+.actions { gap: 24px }
+.actions a { font-weight: 600; height: 48px }
+.primary { padding: 0 20px; background: var(--green); color: white; border-radius: 8px }
+.primary:hover { background: var(--ink); text-decoration: none }
+section + section, footer { border-top: var(--rule) }
+section + section { padding: 56px 0 }
+ol { display: grid; grid-template-columns: repeat(3,1fr); gap: 48px; list-style: none; margin-top: 40px; padding: 0; counter-reset: step }
+li { counter-increment: step }
+li h3::before { content: counter(step, decimal-leading-zero); font: 400 14px/20px var(--mono); margin-right: 12px; color: var(--green) }
+li p, .split p { margin-top: 12px; font-size: 15px; line-height: 24px }
+li a, .split a, figcaption a { color: var(--green); margin-top: 12px }
+.example > p { margin: 16px 0 32px }
+.sample { align-items: stretch }
+fieldset { min-width: 0; padding: 0; border: 0; margin: 0 }
+legend { padding: 0; margin-bottom: 16px; color: var(--muted); font-size: 14px }
+label {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-top: var(--rule);
+  font-size: 15px;
+}
+label:last-child { border-bottom: var(--rule) }
+label:hover { background: #132e3e08 }
+label:has(:checked), mark { background: #dfeadb; color: var(--green) }
+label:has(:checked) { font-weight: 600 }
+input { accent-color: var(--green); margin: 0; width: 16px; height: 16px }
+label code { font-size: 14px }
+figure, .shell { min-width: 0; background: var(--sheet); border: var(--rule); border-radius: 12px }
+figure { padding: 24px 28px }
+figcaption, .bar { color: var(--muted); font: 400 13px/20px var(--mono) }
+figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px }
+figcaption a { font: inherit; text-decoration: underline; text-underline-offset: 4px; margin: 0 }
+blockquote { margin: 16px 0 20px; font: 400 22px/1.4 var(--serif) }
+mark { padding: 0 4px; white-space: nowrap }
+code, pre { font: 400 13px/22px var(--mono) }
+details { border-top: var(--rule) }
+summary { cursor: pointer; padding: 12px 0 0; font-weight: 500; font-size: 14px; color: var(--green) }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+details pre { margin-top: 12px }
+.split > div:first-child { max-width: 460px }
+.bar { padding: 8px 12px 8px 20px; justify-content: space-between; border-bottom: var(--rule) }
+.copy { padding: 0 8px; min-height: 32px; font: inherit; color: var(--green) }
+.shell pre { padding: 16px 20px 20px }
+.shell p { margin: 0; padding: 0 20px 20px }
+footer { flex-wrap: wrap; gap: 12px 24px; padding: 24px 0; color: var(--text) }
+footer a { font-size: 14px; min-height: 32px }
+footer a:last-child { margin-left: auto }
+
+@media(max-width: 1080px) {
+  body { padding: 0 32px }
+  .hero, .sample, .split, ol { gap: 32px }
+  .hero p { font-size: 17px; line-height: 26px }
+  h3 { font-size: 21px }
+  header, nav { gap: 24px }
+}
+@media(max-width: 880px) {
+  body { padding: 0 24px; max-width: 624px }
+  header { min-height: 72px; gap: 12px }
+  .brand img { width: 152px }
+  .hero, .sample, .split, ol { grid-template-columns: 1fr; gap: 24px }
+  .hero { padding: 48px 0 40px; gap: 32px }
+  h1 { font-size: clamp(32px,10vw,56px) }
+  .hero p { margin: 20px 0 24px }
+  section + section { padding: 40px 0 }
+  ol { margin-top: 28px }
+  li p, li a { margin-top: 8px }
+  .menu { display: inline-flex }
+  nav { position: absolute; right: 0; top: 64px; padding: 8px; background: var(--sheet); border: var(--rule); border-radius: 12px; box-shadow: 0 8px 24px #0001; display: none }
+  nav.open { display: grid; gap: 4px }
+  nav a { padding: 0 16px; height: 44px }
+  footer { gap: 8px 16px }
+}
+@media(max-width: 480px) {
+  body { padding: 0 16px }
+  .actions { gap: 16px }
+  .primary { padding: 0 12px }
+  .actions a, .github, label { font-size: 14px }
+  label { padding: 8px; gap: 8px }
+  label code { font-size: 12px }
+  .github { padding: 0 12px }
+  .brand img { width: 136px }
+  header { gap: 8px }
+  figure { padding: 20px }
+  blockquote { font-size: 20px }
+  .shell pre, .shell p { padding-inline: 16px }
+  pre { font-size: 12px; line-height: 20px }
+  footer a { font-size: 13px }
+}
+@media(max-width: 359px) {
+  .brand img { width: 120px }
+  .actions { gap: 12px }
+  .actions a { font-size: 13px; gap: 4px }
+  label { font-size: 13px }
+}
+@media(prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth }
+  a, button, label { transition: background-color 160ms cubic-bezier(.22,1,.36,1) }
+}
+.full { margin-top: 20px; color: var(--green) }
+aside p { font-size: 14px; color: var(--muted); padding-bottom: 24px }

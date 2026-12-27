@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://helseark.com/sitemap.xml
