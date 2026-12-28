@@ -3,7 +3,7 @@
 LANG = "en"
 LANG_NAME = "English"
 PREFIX = "/docs/"
-HOME = "/en.html"
+HOME = "/"
 HANDBOOK = "Handbook"
 DESCRIPTION = "Set up Helseark with your agent, check a draft against its source, and look up the records you approve."
 START = "New to Helseark?"

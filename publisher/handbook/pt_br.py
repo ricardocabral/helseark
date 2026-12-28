@@ -3,7 +3,7 @@
 LANG = "pt-BR"
 LANG_NAME = "Português"
 PREFIX = "/pt-br/docs/"
-HOME = "/"
+HOME = "/pt-br/"
 HANDBOOK = "Manual"
 DESCRIPTION = "Configure o Helseark no seu agente, confira rascunhos na fonte e consulte os registros que você aprovar."
 START = "Primeira vez no Helseark?"

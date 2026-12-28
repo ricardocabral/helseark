@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "docs"
 BASE = "https://helseark.com"
 SITEMAP = PUBLIC / "sitemap.xml"
+HOMES = {"en": BASE + "/", "pt-BR": BASE + "/pt-br/"}
 
 
 class Page(HTMLParser):
@@ -49,6 +50,10 @@ class Page(HTMLParser):
 
 def validate(pages):
     """Check both directions of language links, including in-page fragments."""
+    for lang, home in HOMES.items():
+        page = pages[home]
+        if page.language != lang or page.alternates != {**HOMES, "x-default": HOMES["en"]}:
+            raise ValueError(f"Incorrect homepage language or alternates for {home}")
     for url, page in pages.items():
         if page.canonicals != [url] or page.headings != 1:
             raise ValueError(f"{url} needs one matching canonical and one h1")
@@ -94,11 +99,16 @@ def main():
     if not args.check:
         subprocess.run(command + ["--output", str(PUBLIC)], check=True)
     subprocess.run([sys.executable, "-B", str(ROOT / "publisher/handbook/check.py")], check=True)
-    expected = {BASE + "/", BASE + "/en.html"}
+    expected = set(HOMES.values())
     expected.update(subprocess.check_output(command + ["--list-urls"], text=True).splitlines())
+    # Keep the previous English URL reachable, but out of the sitemap.
+    redirect = PUBLIC / "en.html"
+    if Page(redirect).canonicals != [HOMES["en"]]:
+        raise ValueError("The former English homepage must point to the root")
     pages = {
         BASE + "/" + file.relative_to(PUBLIC).as_posix().removesuffix("index.html"): Page(file)
         for file in PUBLIC.rglob("*.html")
+        if file != redirect
     }
     if pages.keys() != expected:
         raise ValueError(f"Missing or stale HTML pages: {pages.keys() ^ expected}")

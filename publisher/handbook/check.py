@@ -119,7 +119,8 @@ def check_links(pages, site):
             if target in pages:
                 assert not parts.fragment or unquote(parts.fragment) in pages[target].ids, url
             else:
-                assert target in {"/", "/en.html"} and static_path(site, target).is_file(), url
+                home = "/pt-br/" if page.lang == "pt-BR" else "/"
+                assert target == home and static_path(site, target).is_file(), url
 
     for route in ("/docs/", "/pt-br/docs/"):
         visited = set()

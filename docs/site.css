@@ -59,7 +59,7 @@ nav a, .github, .menu { height: 36px }
 .hero, .split, .sample { display: grid; grid-template-columns: 1fr 1.08fr; gap: 40px; align-items: center }
 .hero { padding: 48px 0 }
 .hero p { max-width: 480px; font-size: 18px; line-height: 28px; margin: 24px 0 32px }
-.hero img { width: 100% }
+.hero img { width: 100%; border-radius: 50% 50% 0 0 / 49% 49% 0 0 }
 .actions { gap: 24px }
 .actions a { font-weight: 600; height: 48px }
 .primary { padding: 0 20px; background: var(--green); color: white; border-radius: 8px }
@@ -71,7 +71,7 @@ li { counter-increment: step }
 li h3::before { content: counter(step, decimal-leading-zero); font: 400 14px/20px var(--mono); margin-right: 12px; color: var(--green) }
 li p, .split p { margin-top: 12px; font-size: 15px; line-height: 24px }
 li a, .split a, figcaption a { color: var(--green); margin-top: 12px }
-.example > p { margin: 16px 0 32px }
+.example > p { max-width: 72ch; margin: 16px 0 32px }
 .sample { align-items: stretch }
 fieldset { min-width: 0; padding: 0; border: 0; margin: 0 }
 legend { padding: 0; margin-bottom: 16px; color: var(--muted); font-size: 14px }

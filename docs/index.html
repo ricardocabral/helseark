@@ -1,40 +1,40 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Helseark · Organize seus exames em arquivos locais</title>
-  <meta name="description" content="Organize laudos em PDF e anotações em arquivos FHIR R4 com seu agente de IA. Confira os valores no original e escolha quais registros guardar.">
+  <title>Helseark · Organize and search your lab results with AI</title>
+  <meta name="description" content="Organize lab reports as local FHIR R4 files. Ask your AI agent to find results by date, compare measurements and cite the original reports.">
   <link rel="canonical" href="https://helseark.com/">
-  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/">
-  <link rel="alternate" hreflang="en" href="https://helseark.com/en.html">
+  <link rel="alternate" hreflang="pt-BR" href="https://helseark.com/pt-br/">
+  <link rel="alternate" hreflang="en" href="https://helseark.com/">
   <link rel="alternate" hreflang="x-default" href="https://helseark.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Helseark">
-  <meta property="og:locale" content="pt_BR">
-  <meta property="og:locale:alternate" content="en_US">
-  <meta property="og:title" content="Helseark · Organize seus exames em arquivos locais">
-  <meta property="og:description" content="Organize laudos em PDF e anotações em arquivos FHIR R4 com seu agente de IA. Confira os valores no original e escolha quais registros guardar.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:title" content="Helseark · Organize and search your lab results with AI">
+  <meta property="og:description" content="Organize lab reports as local FHIR R4 files. Ask your AI agent to find results by date, compare measurements and cite the original reports.">
   <meta property="og:url" content="https://helseark.com/">
   <meta property="og:image" content="https://helseark.com/assets/helseark-social-light.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Logotipo do Helseark">
+  <meta property="og:image:alt" content="Helseark logo">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon/favicon.svg">
-  <link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon.png">
-  <link rel="manifest" href="assets/favicon/site.webmanifest">
-  <link rel="stylesheet" href="site.css">
-  <script defer src="site.js"></script>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/favicon/apple-touch-icon.png">
+  <link rel="manifest" href="/assets/favicon/site.webmanifest">
+  <link rel="stylesheet" href="/site.css">
+  <script defer src="/site.js"></script>
 </head>
 <body>
   <header>
-    <a class="brand" href="./"><img src="assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
-    <nav id="navigation" aria-label="Navegação principal">
-      <a href="#guide">Como funciona</a>
-      <a href="/pt-br/docs/">Documentação</a>
-      <a href="en.html" lang="en" hreflang="en">English</a>
+    <a class="brand" href="/"><img src="/assets/helseark-horizontal-color.svg" width="172" height="43" alt="Helseark"></a>
+    <nav id="navigation" aria-label="Main navigation">
+      <a href="#guide">How it works</a>
+      <a href="/docs/">Documentation</a>
+      <a href="/pt-br/" lang="pt-BR" hreflang="pt-BR">Português</a>
     </nav>
     <a class="github" href="https://github.com/ricardocabral/helseark">GitHub <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     <button class="menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -43,82 +43,83 @@
   <main>
     <section class="hero">
       <div>
-        <h1>Seus exames <span>em arquivos locais</span></h1>
-        <p>Helseark é uma skill de código aberto que orienta seu agente de IA a organizar laudos em PDF e anotações. Você confere cada resultado no original e decide o que guardar.</p>
+        <h1>Your lab results, <span>organized for AI</span></h1>
+        <p>Helseark helps your AI agent organize lab PDFs and notes into local files. Once you approve the records, ask your agent to find tests by date, compare results over time and cite each report.</p>
         <div class="actions">
-          <a class="primary" href="#install">Instalar a skill <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
-          <a href="#example">Ver exemplo <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
+          <a class="primary" href="#install">Install the skill <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
+          <a href="#example">See an example <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
         </div>
       </div>
-      <img src="assets/gravura.svg" width="552" height="480" fetchpriority="high" alt="Barco com vela de papel em um fiorde, ao lado de um farol">
+      <img src="/assets/laudo.webp" width="1345" height="1169" fetchpriority="high" alt="A magnifying glass highlighting a row on a lab report beside two blood sample tubes">
     </section>
 
     <section id="guide">
-      <h2>Do laudo ao histórico de saúde</h2>
+      <h2>From lab report to health record</h2>
       <ol>
         <li>
-          <h3>Escolha um laudo</h3>
-          <p>Confirme de quem é o exame. Escolha uma pasta privada para essa pessoa e indique ao agente qual documento ele pode ler.</p>
-          <a href="/pt-br/docs/tutorials/first-record/">Guia do primeiro exame <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
+          <h3>Choose one report</h3>
+          <p>Confirm whose report it is. Choose a private folder for that person and tell your agent which document it may read.</p>
+          <a href="/docs/tutorials/first-record/">First record guide <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
         </li>
         <li>
-          <h3>Confira o rascunho</h3>
-          <p>O agente cita os trechos que usou. Compare os valores, as unidades e as datas com o laudo antes de aprovar o registro.</p>
+          <h3>Review the draft</h3>
+          <p>Your agent quotes the source for each result. Check the values, units and dates against the report before you approve the record.</p>
         </li>
         <li>
-          <h3>Consulte seu histórico</h3>
-          <p>Os registros aprovados ficam em arquivos FHIR R4. Busque por exame e data ou corrija um registro sem perder a versão anterior.</p>
+          <h3>Look up past results</h3>
+          <p>Ask your agent “How has my HDL cholesterol changed over the past year? Show the date, value, unit and source for each result.”</p>
+          <a href="/docs/how-to/query-records/">How to search your records <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
         </li>
       </ol>
     </section>
 
     <section class="example" id="example">
-      <h2>De onde veio esse valor?</h2>
-      <p>Escolha um resultado do rascunho para ver o trecho original deste laudo fictício em inglês.</p>
+      <h2>Where did this value come from?</h2>
+      <p>Helseark uses FHIR R4 to store values, units and dates in separate fields. A large language model (LLM) can search those fields across approved records. Select a result to see the original passage in this fictional report.</p>
       <div class="sample">
         <fieldset>
-          <legend>Rascunho em revisão · 18 de abril de 2026</legend>
-          <label><input type="radio" name="result" value="albumin" checked>Albumina na urina de 24 h<code>&lt;3.00 mg/24 h</code></label>
-          <label><input type="radio" name="result" value="neutrophils">Neutrófilos (%)<code>54.0 %</code></label>
-          <label><input type="radio" name="result" value="total">Colesterol total<code>196.00 mg/dL</code></label>
-          <label><input type="radio" name="result" value="hdl">Colesterol HDL<code>54.00 mg/dL</code></label>
+          <legend>Draft under review · April 18, 2026</legend>
+          <label><input type="radio" name="result" value="albumin" checked>24-hour urine albumin<code>&lt;3.00 mg/24 h</code></label>
+          <label><input type="radio" name="result" value="neutrophils">Neutrophils (%)<code>54.0 %</code></label>
+          <label><input type="radio" name="result" value="total">Total cholesterol<code>196.00 mg/dL</code></label>
+          <label><input type="radio" name="result" value="hdl">HDL cholesterol<code>54.00 mg/dL</code></label>
         </fieldset>
         <figure>
           <figcaption>
-            <span>Trecho original</span>
-            <a id="source" href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/checkup/sources/checkup.txt#L9">checkup.txt · linha <span id="line">9</span></a>
+            <span>Original passage</span>
+            <a id="source" href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/checkup/sources/checkup.txt#L9">checkup.txt · line <span id="line">9</span></a>
           </figcaption>
           <blockquote lang="en" aria-live="polite" aria-atomic="true">24-hour urine albumin: <mark>&lt;3.00 mg/24 h</mark>.</blockquote>
           <details open>
-            <summary>Trecho do registro FHIR R4</summary>
+            <summary>FHIR R4 record excerpt</summary>
             <pre lang="en"><code>"valueQuantity": <span id="quantity">{"value":3.00,"comparator":"&lt;","unit":"mg/24 h"}</span></code></pre>
           </details>
         </figure>
       </div>
-      <a class="full" href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/checkup/drafts/combined/bundle.fhir.json">Abrir o rascunho completo no GitHub <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <a class="full" href="https://github.com/ricardocabral/helseark/blob/main/skills/helseark/examples/checkup/drafts/combined/bundle.fhir.json">View full draft on GitHub <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </section>
 
     <section class="split" id="install">
       <div>
-        <h2>Instale no seu agente</h2>
-        <p>Com o Node.js instalado, execute o comando na pasta do seu projeto. Selecione o agente e experimente com o laudo fictício.</p>
-        <a href="https://github.com/ricardocabral/helseark/tree/main/skills/helseark/examples/checkup">Abrir os arquivos de exemplo <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        <h2>Install the open-source skill</h2>
+        <p>With Node.js installed, run the command in your project folder. Select your agent and try the fictional report first.</p>
+        <a href="https://github.com/ricardocabral/helseark/tree/main/skills/helseark/examples/checkup">Open the example files <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       </div>
       <div class="shell">
-        <div class="bar">Terminal<button type="button" class="copy"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h11v12H9zM5 15H3V3h12v2"/></svg><span role="status">Copiar</span></button></div>
+        <div class="bar">Terminal<button type="button" class="copy"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h11v12H9zM5 15H3V3h12v2"/></svg><span role="status">Copy</span></button></div>
         <pre><code id="command">npx skills add ricardocabral/helseark --skill helseark</code></pre>
-        <p>Depois, peça ao agente “Use Helseark para organizar meu laudo. Mostre o rascunho e as fontes antes de salvar o registro.”</p>
+        <p>Then ask your agent “Use Helseark to organize my lab report. Show me the draft and its sources before saving the record.”</p>
       </div>
     </section>
     <aside>
-      <p>Um agente em nuvem recebe o que você compartilha. Autorize apenas os arquivos necessários. O Helseark não oferece orientação médica.</p>
+      <p>A cloud agent receives what you share. Grant access only to the files you need. Helseark does not provide medical advice.</p>
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">Licença MIT</a>
-    <a href="/pt-br/docs/explanation/privacy/">Privacidade</a>
-    <a href="/pt-br/docs/reference/fhir-model/">FHIR R4</a>
-    <a href="/pt-br/docs/reference/terminology/">Terminologia</a>
+    <a href="https://github.com/ricardocabral/helseark/blob/main/LICENSE">MIT license</a>
+    <a href="/docs/explanation/privacy/">Privacy</a>
+    <a href="/docs/reference/fhir-model/">FHIR R4</a>
+    <a href="/docs/reference/terminology/">Terminology</a>
     <a href="https://github.com/ricardocabral/helseark">GitHub <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
   </footer>
 </body>
